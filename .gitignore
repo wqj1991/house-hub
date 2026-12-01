@@ -29,3 +29,7 @@ coverage/
 /scripts/_sig_probe.sh
 *.jks
 *.keystore
+
+# 本地知识库与浏览器工具缓存，不入库
+.agent/
+.playwright-mcp/

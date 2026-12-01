@@ -20,10 +20,9 @@ export function SpotlightModal({ open }: { open: boolean }) {
     <button className="spotlight-cancel" id="spotlightCancel" type="button">完成</button>
   </div>
   <div className="spotlight-chips">
-    <span className="spotlight-chip is-active" data-filter="all">全部 (13)</span>
+    <span className="spotlight-chip is-active" data-filter="all">全部 (11)</span>
     <span className="spotlight-chip" data-filter="house">候选房源 (5)</span>
     <span className="spotlight-chip" data-filter="station">班车站 (3)</span>
-    <span className="spotlight-chip" data-filter="rule">硬筛规则 (2)</span>
     <span className="spotlight-chip" data-filter="budget">资金盘 (3)</span>
   </div>
   <div className="spotlight-list">
@@ -82,20 +81,6 @@ export function SpotlightModal({ open }: { open: boolean }) {
         <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>地铁 8 号线安德里北街直达 · 09:00 前无缝打卡</div>
       </div>
       <span className="tag-pill" style={{ background: 'rgba(5,150,105,0.2)', color: 'var(--accent-emerald)' }}>地铁直达</span>
-    </div>
-    <div className="spotlight-item" data-type="rule" data-jump="gd">
-      <div>
-        <div style={{ fontSize: 14, fontWeight: 700 }}>通州双限购房资格前置核验</div>
-        <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>近 3 年纳税/社保未核实前严禁交定金 · 一票否决</div>
-      </div>
-      <span className="tag-pill" style={{ background: 'rgba(220,38,38,0.2)', color: 'var(--accent-coral)' }}>一票否决</span>
-    </div>
-    <div className="spotlight-item" data-type="rule" data-jump="gd">
-      <div>
-        <div style={{ fontSize: 14, fontWeight: 700 }}>单程 ≤90min 硬筛与 80min 预警</div>
-        <div style={{ fontSize: 12, color: 'var(--text-dim)' }}>单程超 90 分钟坚决不出主榜 · 80-90 分钟亮黄标</div>
-      </div>
-      <span className="tag-pill" style={{ background: 'rgba(217,119,6,0.2)', color: 'var(--accent-amber)' }}>通勤红线</span>
     </div>
     <div className="spotlight-item" data-type="budget" data-jump="my">
       <div>

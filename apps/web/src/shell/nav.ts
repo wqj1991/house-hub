@@ -1,4 +1,4 @@
-export type DesktopView = "picks" | "guide" | "flow" | "commute" | "components" | "profile";
+export type DesktopView = "house" | "renovation" | "flow" | "commute" | "components" | "profile" | "think";
 
 export interface DesktopNavItem {
   /** 导轨项自身的 key，同时用于高亮判断 */
@@ -13,10 +13,11 @@ export interface DesktopNavItem {
 /** 左侧导轨 7 项：短链项（待选/算钱/品质/对比）统一落到通勤工作台，与 v1 行为一致；
  *  通勤档案收在「我的」里，不再单列「通勤选房」菜单。 */
 export const DESKTOP_NAV: DesktopNavItem[] = [
-  // 选房是入口：先挑盘（新房 / 二手房），挑中了再进待选池算通勤
-  { key: "picks", view: "picks", icon: "🏘️", label: "选房", badge: "新房" },
-  { key: "guide", view: "guide", icon: "📖", label: "买房指南" },
-  // 流程是「怎么做」：9 步操作手册 + 可打钩清单，与「指南」的「怎么判断」互补
+  // 房子已买定，选房入口收起：先看自己这套（房子 / 小区 / 通勤 / 周边），再看流程和算钱
+  { key: "house", view: "house", icon: "🏠", label: "我的房子", badge: "已买" },
+  // 房子定了就该盯工地：精装房按房间记软装进度 + 花费，本机记录
+  { key: "renovation", view: "renovation", icon: "🔨", label: "装修", badge: "10区域" },
+  // 流程是「怎么做」：9 步操作手册 + 可打钩清单
   { key: "flow", view: "flow", icon: "🧭", label: "购房流程", badge: "9步" },
   { key: "shortlist", view: "commute", icon: "⭐", label: "待选池", badge: "3" },
   { key: "money", view: "commute", icon: "🧮", label: "算钱计算器" },
@@ -24,15 +25,18 @@ export const DESKTOP_NAV: DesktopNavItem[] = [
   { key: "compare", view: "commute", icon: "📊", label: "小区三维对比" },
   { key: "components", view: "components", icon: "🧩", label: "组件库规范", badge: "6模块" },
   { key: "profile", view: "profile", icon: "⚙️", label: "我的与主题" },
+  // 最后一页：装修这条路上想过什么、为什么这么定。只记结论和理由，不记流水账
+  { key: "think", view: "think", icon: "🧠", label: "思考" },
 ];
 
 export const VIEW_TITLE: Record<DesktopView, string> = {
-  picks: "选房 · 新房（大兴 / 通州）/ 二手房",
-  guide: "买房避坑知识库 · 体系化精读指南",
+  house: "我的房子 · 房子 / 小区 / 通勤 / 周边",
+  renovation: "装修 · 按区域记进度、花费、备注",
   flow: "购房流程 · 北京新房 9 步操作手册（含夫妻共同署名）",
   commute: "通勤选房工作台",
   components: "交互组件库规范 · 液态玻璃全景",
   profile: "我的 · 主题 / 账号 / 收入与公积金",
+  think: "思考 · 装修决策台账（结论 + 理由 / 问题 + 卡点）",
 };
 
 export interface MobileTabItem {
@@ -42,13 +46,13 @@ export interface MobileTabItem {
   screen: string;
 }
 
-/** 底部 tab 6 项：选房与桌面同一入口（新房 / 二手房），通勤榜在「概览」里看。 */
+/** 底部 tab 6 项：房子与桌面同一入口（我的房子），装修进度占原来「概览」的位置；
+ *  最后一格是「思考」——决策台账，装修/流程里定下来的事都归到那儿。 */
 export const MOBILE_TABS: MobileTabItem[] = [
-  { key: "pk", label: "选房", screen: "pk" },
-  { key: "gd", label: "指南", screen: "gd" },
+  { key: "hs", label: "房子", screen: "hs" },
   { key: "fl", label: "流程", screen: "fl" },
-  { key: "ov", label: "概览", screen: "ov" },
+  { key: "zx", label: "装修", screen: "zx" },
   { key: "my", label: "算钱", screen: "my" },
-  { key: "cp", label: "组件", screen: "cp" },
   { key: "me", label: "我的", screen: "me" },
+  { key: "tk", label: "思考", screen: "tk" },
 ];

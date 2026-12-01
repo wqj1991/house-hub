@@ -111,7 +111,7 @@ export interface HfPolicy {
   safetyRatio: number;
   /** 最长可贷年限 */
   maxYears: number;
-  /** 断流缓冲：按月供应留几个月（指南里的 12 个月极端备用金） */
+  /** 断流缓冲：按月供应留几个月（风险口径里的 12 个月极端备用金） */
   bufferMonths: number;
   /** 首套最低首付款比例 */
   minDownFirst: number;

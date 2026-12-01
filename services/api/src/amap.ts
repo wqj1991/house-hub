@@ -28,6 +28,11 @@ export interface AmapPlace {
   typecode: string;
 }
 
+/** 周边检索的结果：多一个「离圆心多远」（米），按距离升序下发。 */
+export interface AmapNearby extends AmapPlace {
+  distance: number;
+}
+
 export class AmapError extends Error {
   constructor(
     message: string,
@@ -228,6 +233,53 @@ export async function searchPlaces(
 
   remember(cacheKey, places);
   return places;
+}
+
+/**
+ * 周边检索：以家里坐标为圆心，按半径找一类 POI（高德 place/around）。
+ * sortrule=distance 让高德自己按距离排，前端只负责展示「最近的那个多远」。
+ */
+export async function aroundPlaces(
+  key: string,
+  point: { lng: number; lat: number },
+  opts: { keyword?: string; types?: string; radius?: number; limit?: number } = {},
+): Promise<AmapNearby[]> {
+  const k = requireKey(key);
+  const keyword = (opts.keyword ?? "").trim();
+  const types = (opts.types ?? "").trim();
+  if (!keyword && !types) return [];
+
+  const radius = Math.min(Math.max(Math.round(opts.radius ?? 1500), 100), 50_000);
+  const limit = Math.min(Math.max(opts.limit ?? 10, 1), 25);
+  const location = point.lng.toFixed(6) + "," + point.lat.toFixed(6);
+  const cacheKey = "around|" + location + "|" + radius + "|" + keyword + "|" + types + "|" + limit;
+  const hit = cached<AmapNearby[]>(cacheKey);
+  if (hit) return hit;
+
+  const found = await schedule(async () => {
+    const json = await request(k, "/v3/place/around", {
+      location,
+      radius: String(radius),
+      sortrule: "distance",
+      offset: String(limit),
+      page: "1",
+      extensions: "base",
+      ...(keyword ? { keywords: keyword } : {}),
+      ...(types ? { types } : {}),
+    });
+    const out: AmapNearby[] = [];
+    for (const row of rows(json.pois)) {
+      const place = toPlace(row);
+      if (!place) continue;
+      const meters = Number(text(row.distance));
+      out.push({ ...place, distance: Number.isFinite(meters) ? Math.round(meters) : 0 });
+      if (out.length >= limit) break;
+    }
+    return out.sort((a, b) => a.distance - b.distance);
+  });
+
+  remember(cacheKey, found);
+  return found;
 }
 
 /** 门牌地址 → 坐标。地理编码没有 POI id，用坐标拼一个稳定的 id 顶替。 */

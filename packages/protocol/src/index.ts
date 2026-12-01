@@ -51,6 +51,8 @@ export const ApiRoutes = {
   newProjects: "/new-projects",
   newProject: "/new-projects/:uid",
   income: "/income",
+  /** 玄关设计需求书：整份规格单行存服务端，保存时整份覆盖 */
+  foyerDesign: "/foyer-design",
   incomeMembers: "/income/members",
   incomeMember: "/income/members/:uid",
   incomeSettings: "/income/settings",
@@ -71,6 +73,8 @@ export const ApiRoutes = {
   /** 高德地点检索：Key 只在服务端，客户端问这三个口 */
   geoStatus: "/geo/status",
   geoSearch: "/geo/search",
+  /** 周边检索：给定坐标 + 半径，按距离由近到远 */
+  geoAround: "/geo/around",
   geoGeocode: "/geo/geocode",
   /** 浏览器画地图必须自己带 Key（JSAPI 就是这么设计的），由这一层下发，前端仓库里不留 Key */
   geoMapConfig: "/geo/map-config",

@@ -123,3 +123,46 @@ export async function searchGeo(
   });
   return Array.isArray(res.items) ? res.items : [];
 }
+
+/** 周边一条：`distance` 是离房子圆心的直线距离（米），服务端已按距离排好。 */
+export interface GeoNearby extends GeoPlace {
+  distance: number;
+}
+
+/**
+ * 坐标周围的一类 POI（地铁站 / 学校 / 医院 / 商场 / 公园）。
+ * 搜索半径默认 1.5km，走服务端 /geo/around —— 浏览器里直接打高德会被 Key 的数字签名挡住。
+ */
+export async function fetchGeoAround(
+  point: { lng: number; lat: number },
+  opts: { keyword?: string; types?: string; radius?: number; limit?: number; signal?: AbortSignal } = {},
+): Promise<GeoNearby[]> {
+  const qs = new URLSearchParams({
+    location: point.lng.toFixed(6) + "," + point.lat.toFixed(6),
+  });
+  if (opts.keyword) qs.set("keyword", opts.keyword);
+  if (opts.types) qs.set("types", opts.types);
+  if (opts.radius) qs.set("radius", String(Math.round(opts.radius)));
+  if (opts.limit) qs.set("limit", String(opts.limit));
+  await bootServer();
+  const res = await api<{ items: GeoNearby[] }>(`${ApiRoutes.geoAround}?${qs.toString()}`, {
+    signal: opts.signal,
+  });
+  return Array.isArray(res.items) ? res.items : [];
+}
+
+/** 门牌地址 → 坐标；小区快照里没有经纬度时用它补一个（服务端带缓存）。 */
+export async function fetchGeoGeocode(
+  address: string,
+  opts: { city?: string; signal?: AbortSignal } = {},
+): Promise<GeoPlace | null> {
+  const addr = address.trim();
+  if (addr.length < 2) return null;
+  const qs = new URLSearchParams({ address: addr });
+  if (opts.city) qs.set("city", opts.city);
+  await bootServer();
+  const res = await api<{ item: GeoPlace | null }>(`${ApiRoutes.geoGeocode}?${qs.toString()}`, {
+    signal: opts.signal,
+  });
+  return res.item ?? null;
+}

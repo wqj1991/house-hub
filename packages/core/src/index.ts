@@ -13,7 +13,6 @@ export * from "./scoring/house";
 export * from "./scoring/commute";
 export * from "./scoring/jifen";
 export * from "./content/checks";
-export * from "./content/guide";
 export * from "./content/newhouse";
 export * from "./content/newhouseDetail";
 export * as schema from "./schema";

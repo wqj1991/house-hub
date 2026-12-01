@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DECISIONS, decisionCount, decisionImpacts, decisionVerdicts } from "@/lib/purchaseFlow";
 import { resetDecisions, setDecision, useFlowProgress } from "@/lib/flowProgress";
-import { Rich } from "@/views/shared/GuideDoc";
+import { Rich } from "@/views/shared/Rich";
 
 /**
  * 「我的」里的开局 8 项配置卡：把流程页开头的 8 个决策单独提出来，不进流程页也能设。

@@ -5,6 +5,8 @@ import {
   BookOpenText,
   Building2,
   Calculator,
+  Hammer,
+  House,
   LayoutDashboard,
   ListChecks,
   UserRound,
@@ -25,10 +27,11 @@ interface Props {
 
 /** tab key → 线性图标；20px、默认 1.75 描边，与 10.5px 标签共用一条竖向中轴。 */
 const TAB_ICONS: Record<string, LucideIcon> = {
+  hs: House,
   pk: Building2,
   gd: BookOpenText,
   fl: ListChecks,
-  ov: LayoutDashboard,
+  zx: Hammer,
   my: Calculator,
   cp: Blocks,
   me: UserRound,

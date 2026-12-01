@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方向 B · 胶囊标签</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+  /* 分组头做成一个短胶囊 + 一条延伸细线：像分组标题，不像又一个按钮盒子。
+     更轻，但靠胶囊的染色和 800 字重压住下面一排卡片。 */
+  .mat-group {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 4px 2px; text-align: left; cursor: pointer;
+    font: inherit; color: inherit; background: none; border: 0;
+  }
+  .mat-group:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 3px; border-radius: 10px; }
+
+  .mg-pill {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 4px 11px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 800; letter-spacing: 0.02em;
+    color: color-mix(in srgb, var(--accent-cyan) 72%, var(--text-main));
+    background: color-mix(in srgb, var(--accent-cyan) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent-cyan) 30%, transparent);
+    transition: 0.16s ease;
+  }
+  .mat-group:hover .mg-pill { background: color-mix(in srgb, var(--accent-cyan) 19%, transparent); }
+  .mg-pill em { font-style: normal; font-size: 10.5px; font-weight: 700; color: color-mix(in srgb, var(--accent-cyan) 55%, var(--text-dim)); font-variant-numeric: tabular-nums; }
+
+  .mg-rule { flex: 1 1 auto; height: 1px; background: color-mix(in srgb, var(--text-main) 15%, transparent); }
+  .chev { width: 13px; height: 13px; flex: 0 0 auto; color: var(--text-dim); transition: transform 0.18s ease; }
+  .mat-group[aria-expanded="true"] .chev { transform: rotate(90deg); }
+
+  .body { display: flex; flex-direction: column; gap: 7px; margin-top: 9px; padding-left: 6px; animation: fade 0.18s ease both; }
+  .body[hidden] { display: none; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-3px); } }
+
+  /* 细项比现在版本更紧一档，让"分组—细项"的落差落在密度上，而不只是底色 */
+  .body .item { padding: 9px 12px; border-radius: 12px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-tone="dawn">
+<div class="wrap">
+  <div class="topbar">
+    <div class="dir">B · 胶囊标签
+      <span>分组不占一整块盒子：一枚染色胶囊 + 一条细线拉到右侧箭头，读起来是"标题"，不跟下面的卡片抢重量。</span>
+    </div>
+    <div class="switch">
+      <button data-tone-set="dawn" aria-pressed="true">晨曦暖白</button>
+      <button data-tone-set="glacier" aria-pressed="false">极光冰川</button>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <div class="card-title">🧱 整体选材</div>
+      <div class="card-sub">禧悦兴城 · 13 项</div>
+      <div class="stat-row">
+        <span class="stat">选材报价<b>4.6 万</b></span>
+        <span class="stat">已定<b>2/13</b></span>
+        <span class="stat">还没定<b>11</b></span>
+      </div>
+      <div class="caption">折叠状态</div>
+
+      <button class="mat-group" aria-expanded="false" data-body="b1" data-toggle>
+        <span class="mg-pill">地砖 <em>0/5</em></span>
+        <span class="mg-rule"></span>
+        <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="body" id="b1" hidden>
+        <button class="item"><span><span class="item-name">客厅地砖</span><span class="item-hint">18.2 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">阳台地砖</span><span class="item-hint">5.4 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">厨房地砖</span><span class="item-hint">7.1 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卫生间地砖</span><span class="item-hint">6.3 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卧室地砖</span><span class="item-hint">24.8 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+      </div>
+
+      <div class="stack" style="margin-top: 12px">
+        <button class="item"><span><span class="item-name">瓷砖胶</span><span class="item-hint">配套大砖，薄贴</span></span><span class="tag done">已定</span></button>
+        <button class="item"><span><span class="item-name">美缝剂</span><span class="item-hint">同色系，别用亮片</span></span><span class="tag bought">已买</span></button>
+        <button class="item"><span><span class="item-name">踢脚线</span><span class="item-hint">跟门套同色</span></span><span class="tag todo">没定</span></button>
+      </div>
+
+      <p class="note"><b>取舍：</b>最轻、最像"分组标题"，跟卡片语言不打架；组一多时读起来也更顺（一排胶囊 + 线）。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🧱 整体选材</div>
+      <div class="card-sub">禧悦兴城 · 13 项</div>
+      <div class="stat-row">
+        <span class="stat">选材报价<b>4.6 万</b></span>
+        <span class="stat">已定<b>2/13</b></span>
+        <span class="stat">还没定<b>11</b></span>
+      </div>
+      <div class="caption">展开状态</div>
+
+      <button class="mat-group" aria-expanded="true" data-body="b2" data-toggle>
+        <span class="mg-pill">地砖 <em>2/5</em></span>
+        <span class="mg-rule"></span>
+        <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="body" id="b2">
+        <button class="item"><span><span class="item-name">客厅地砖</span><span class="item-hint">600×1200 柔光 · 46 元/片</span></span><span class="tag done">已定</span></button>
+        <button class="item"><span><span class="item-name">阳台地砖</span><span class="item-hint">600×600 防滑 · 18 元/片</span></span><span class="tag done">已定</span></button>
+        <button class="item"><span><span class="item-name">厨房地砖</span><span class="item-hint">7.1 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卫生间地砖</span><span class="item-hint">6.3 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卧室地砖</span><span class="item-hint">24.8 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+      </div>
+
+      <p class="note"><b>配色：</b>胶囊取 <code>--accent-cyan</code> 的 13% 洗色，浅底/深底都会自动换成合适的浓度。</p>
+    </div>
+  </div>
+</div>
+<script src="base.js"></script>
+</body>
+</html>

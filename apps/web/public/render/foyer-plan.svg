@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1400" width="1240" height="1400">
+<defs>
+  <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fdfcf9"/><stop offset="1" stop-color="#f3efe7"/>
+  </linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#e2c69d"/><stop offset="1" stop-color="#c09d70"/>
+  </linearGradient>
+  <linearGradient id="wood2" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ecd6b4"/><stop offset="1" stop-color="#cbab80"/>
+  </linearGradient>
+  <pattern id="hatch" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#a89e8d" stroke-width="2"/>
+  </pattern>
+  <linearGradient id="niche" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#f6efe3"/><stop offset="1" stop-color="#eae1d1"/>
+  </linearGradient>
+</defs>
+<rect x="0" y="0" width="1240" height="1400" fill="#fdfcfa" />
+<text x="280" y="56" font-size="30" font-weight="700" fill="#33302a" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif">玄关平面图（俯视）· 南北两侧都做柜</text>
+<text x="280" y="86" font-size="18" fill="#8b8478" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif">单位 mm · 比例 1:1 绘制 · 墙体厚度为画法示意，不作尺寸 · 上北下南</text>
+<rect x="340" y="215" width="507" height="1040" fill="url(#pg)" />
+<rect x="280" y="215" width="60" height="439.66" fill="#e7e1d6" />
+<rect x="280" y="215" width="60" height="439.66" fill="url(#hatch)" />
+<rect x="280" y="862.66" width="60" height="392.34000000000003" fill="#e7e1d6" />
+<rect x="280" y="862.66" width="60" height="392.34000000000003" fill="url(#hatch)" />
+<rect x="280" y="155" width="334.3" height="60" fill="#e7e1d6" />
+<rect x="280" y="155" width="334.3" height="60" fill="url(#hatch)" />
+<rect x="805.4" y="155" width="101.60000000000002" height="60" fill="#e7e1d6" />
+<rect x="805.4" y="155" width="101.60000000000002" height="60" fill="url(#hatch)" />
+<rect x="847" y="561.5799999999999" width="60" height="215.8" fill="#e7e1d6" />
+<rect x="847" y="561.5799999999999" width="60" height="215.8" fill="url(#hatch)" />
+<rect x="847" y="972.38" width="60" height="282.62" fill="#e7e1d6" />
+<rect x="847" y="972.38" width="60" height="282.62" fill="url(#hatch)" />
+<rect x="280" y="1255" width="88.6" height="60" fill="#e7e1d6" />
+<rect x="280" y="1255" width="88.6" height="60" fill="url(#hatch)" />
+<line x1="847" y1="215" x2="847" y2="561.5799999999999" stroke="#b9b0a2" stroke-width="1.4" stroke-dasharray="7 6"/>
+<line x1="847" y1="777.38" x2="847" y2="972.38" stroke="#b9b0a2" stroke-width="1.4" stroke-dasharray="7 6"/>
+<line x1="280" y1="654.6600000000001" x2="280" y2="862.6600000000001" stroke="#8f8878" stroke-width="3" />
+<path d="M 280 862.6600000000001 A 208 208 0 0 1 72 654.6600000000001" fill="none" stroke="#8f8878" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="170" y="752.6600000000001" font-size="17" fill="#6f6a5e" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">入户门 800</text>
+<line x1="614.3" y1="155" x2="614.3" y2="-36.099999999999994" stroke="#8f8878" stroke-width="3" />
+<path d="M 614.3 -36.099999999999994 A 191.1 191.1 0 0 1 805.4 155" fill="none" stroke="#8f8878" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="713.8499999999999" y="59.45" font-size="17" fill="#6f6a5e" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">儿童房门 735</text>
+<rect x="340" y="215" width="156" height="208" fill="url(#wood)" stroke="#9c7c52" stroke-width="2"/>
+<rect x="340" y="215" width="78" height="208" fill="none" stroke="#a98a5f" stroke-width="1.2" stroke-dasharray="5 4"/>
+<line x1="340" y1="319" x2="496" y2="319" stroke="#b08c5e" stroke-width="1.2" />
+<line x1="496" y1="215" x2="496" y2="423" stroke="#8a6f4a" stroke-width="2.6" />
+<rect x="340" y="423" width="156" height="208" fill="url(#wood2)" stroke="#9c7c52" stroke-width="2"/>
+<rect x="340" y="423" width="78" height="208" fill="none" stroke="#a98a5f" stroke-width="1.2" stroke-dasharray="5 4"/>
+<line x1="340" y1="527" x2="496" y2="527" stroke="#b08c5e" stroke-width="1.2" />
+<line x1="496" y1="423" x2="496" y2="631" stroke="#8a6f4a" stroke-width="2.6" />
+<rect x="340" y="878" width="91" height="377" fill="url(#wood2)" stroke="#9c7c52" stroke-width="2"/>
+<rect x="340" y="878" width="78" height="377" fill="none" stroke="#a98a5f" stroke-width="1.2" stroke-dasharray="5 4"/>
+<line x1="340" y1="1003.6666666666666" x2="431" y2="1003.6666666666666" stroke="#b08c5e" stroke-width="1.2" />
+<line x1="340" y1="1129.3333333333333" x2="431" y2="1129.3333333333333" stroke="#b08c5e" stroke-width="1.2" />
+<line x1="431" y1="878" x2="431" y2="1255" stroke="#8a6f4a" stroke-width="2.6" />
+<line x1="496" y1="319" x2="584" y2="313" stroke="#a2957f" stroke-width="1" />
+<text x="592" y="305" font-size="20" fill="#3f3a32" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">北柜·衣柜（北段）800×600</text>
+<text x="592" y="331" font-size="16" fill="#7d766a" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">高 2400 · 挂长衣 + 短衣双层</text>
+<line x1="496" y1="527" x2="584" y2="521" stroke="#a2957f" stroke-width="1" />
+<text x="592" y="513" font-size="20" fill="#3f3a32" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">北柜·鞋柜（南段·靠门）800×600</text>
+<text x="592" y="539" font-size="16" fill="#7d766a" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">高 2400 · 斜插层 · 底部留空 200</text>
+<line x1="431" y1="1066.5" x2="519" y2="1060.5" stroke="#a2957f" stroke-width="1" />
+<text x="527" y="1052.5" font-size="21" fill="#3f3a32" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">南柜 1450×350</text>
+<text x="527" y="1078.5" font-size="17" fill="#7d766a" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">高 2400 · 待定内部分区</text>
+<text x="613.5" y="553" font-size="19" fill="#8b8478" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">玄关 · 无窗 · 精装交付</text>
+<text x="522" y="677" font-size="16" fill="#8b8478" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">北柜柜门朝东（面向走廊）</text>
+<text x="613.5" y="1239.4" font-size="18" fill="#8b8478" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">↓ 通向客厅 / 走廊</text>
+<line x1="496" y1="350.2" x2="847" y2="350.2" stroke="#b3aa9c" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="671.5" y="341.2" font-size="18" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">通行 1350</text>
+<line x1="496" y1="521.8" x2="847" y2="521.8" stroke="#b3aa9c" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="671.5" y="512.8" font-size="18" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">通行 1350</text>
+<line x1="431" y1="1086" x2="847" y2="1086" stroke="#b3aa9c" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="639" y="1077" font-size="18" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">通行 1600</text>
+<line x1="206" y1="215" x2="206" y2="423" stroke="#9a9287" stroke-width="1.2" />
+<line x1="200" y1="221" x2="212" y2="209" stroke="#9a9287" stroke-width="1.4" />
+<line x1="200" y1="429" x2="212" y2="417" stroke="#9a9287" stroke-width="1.4" />
+<line x1="280" y1="215" x2="212" y2="215" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<line x1="280" y1="423" x2="212" y2="423" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<text x="196" y="319" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 196 319)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">800 衣柜</text>
+<line x1="206" y1="423" x2="206" y2="631" stroke="#9a9287" stroke-width="1.2" />
+<line x1="200" y1="429" x2="212" y2="417" stroke="#9a9287" stroke-width="1.4" />
+<line x1="200" y1="637" x2="212" y2="625" stroke="#9a9287" stroke-width="1.4" />
+<line x1="280" y1="423" x2="212" y2="423" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<line x1="280" y1="631" x2="212" y2="631" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<text x="196" y="527" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 196 527)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">800 鞋柜</text>
+<line x1="206" y1="631" x2="206" y2="654.6600000000001" stroke="#9a9287" stroke-width="1.2" />
+<line x1="200" y1="637" x2="212" y2="625" stroke="#9a9287" stroke-width="1.4" />
+<line x1="200" y1="660.6600000000001" x2="212" y2="648.6600000000001" stroke="#9a9287" stroke-width="1.4" />
+<line x1="280" y1="631" x2="212" y2="631" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<line x1="280" y1="654.6600000000001" x2="212" y2="654.6600000000001" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<text x="196" y="642.83" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 196 642.83)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">91</text>
+<line x1="206" y1="654.6600000000001" x2="206" y2="862.66" stroke="#9a9287" stroke-width="1.2" />
+<line x1="200" y1="660.6600000000001" x2="212" y2="648.6600000000001" stroke="#9a9287" stroke-width="1.4" />
+<line x1="200" y1="868.66" x2="212" y2="856.66" stroke="#9a9287" stroke-width="1.4" />
+<line x1="280" y1="654.6600000000001" x2="212" y2="654.6600000000001" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<line x1="280" y1="862.66" x2="212" y2="862.66" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<text x="196" y="758.6600000000001" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 196 758.6600000000001)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">800 入户门</text>
+<line x1="206" y1="862.66" x2="206" y2="878" stroke="#9a9287" stroke-width="1.2" />
+<line x1="200" y1="868.66" x2="212" y2="856.66" stroke="#9a9287" stroke-width="1.4" />
+<line x1="200" y1="884" x2="212" y2="872" stroke="#9a9287" stroke-width="1.4" />
+<line x1="280" y1="862.66" x2="212" y2="862.66" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<line x1="280" y1="878" x2="212" y2="878" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<text x="196" y="870.3299999999999" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 196 870.3299999999999)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">59</text>
+<line x1="206" y1="878" x2="206" y2="1255" stroke="#9a9287" stroke-width="1.2" />
+<line x1="200" y1="884" x2="212" y2="872" stroke="#9a9287" stroke-width="1.4" />
+<line x1="200" y1="1261" x2="212" y2="1249" stroke="#9a9287" stroke-width="1.4" />
+<line x1="280" y1="878" x2="212" y2="878" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<line x1="280" y1="1255" x2="212" y2="1255" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<text x="196" y="1066.5" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 196 1066.5)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">1450 南柜</text>
+<line x1="130" y1="215" x2="130" y2="1255" stroke="#9a9287" stroke-width="1.2" />
+<line x1="124" y1="221" x2="136" y2="209" stroke="#9a9287" stroke-width="1.4" />
+<line x1="124" y1="1261" x2="136" y2="1249" stroke="#9a9287" stroke-width="1.4" />
+<line x1="206" y1="215" x2="136" y2="215" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<line x1="206" y1="1255" x2="136" y2="1255" stroke="#9a9287" stroke-width="0.9" stroke-dasharray="4 4"/>
+<text x="120" y="735" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 120 735)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">4000 进深</text>
+<line x1="340" y1="109" x2="614.3" y2="109" stroke="#9a9287" stroke-width="1.2" />
+<line x1="334" y1="115" x2="346" y2="103" stroke="#9a9287" stroke-width="1.4" />
+<line x1="608.3" y1="115" x2="620.3" y2="103" stroke="#9a9287" stroke-width="1.4" />
+<text x="477.15" y="97" font-size="21" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">1055</text>
+<line x1="614.3" y1="109" x2="805.4" y2="109" stroke="#9a9287" stroke-width="1.2" />
+<line x1="608.3" y1="115" x2="620.3" y2="103" stroke="#9a9287" stroke-width="1.4" />
+<line x1="799.4" y1="115" x2="811.4" y2="103" stroke="#9a9287" stroke-width="1.4" />
+<text x="709.8499999999999" y="97" font-size="21" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">735</text>
+<line x1="805.4" y1="109" x2="847" y2="109" stroke="#9a9287" stroke-width="1.2" />
+<line x1="799.4" y1="115" x2="811.4" y2="103" stroke="#9a9287" stroke-width="1.4" />
+<line x1="841" y1="115" x2="853" y2="103" stroke="#9a9287" stroke-width="1.4" />
+<text x="826.2" y="97" font-size="21" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">160</text>
+<line x1="340" y1="51" x2="847" y2="51" stroke="#9a9287" stroke-width="1.2" />
+<line x1="334" y1="57" x2="346" y2="45" stroke="#9a9287" stroke-width="1.4" />
+<line x1="841" y1="57" x2="853" y2="45" stroke="#9a9287" stroke-width="1.4" />
+<text x="593.5" y="39" font-size="21" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">1950 净宽</text>
+<line x1="973" y1="215" x2="973" y2="561.5799999999999" stroke="#9a9287" stroke-width="1.2" />
+<line x1="967" y1="221" x2="979" y2="209" stroke="#9a9287" stroke-width="1.4" />
+<line x1="967" y1="567.5799999999999" x2="979" y2="555.5799999999999" stroke="#9a9287" stroke-width="1.4" />
+<text x="963" y="388.28999999999996" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 963 388.28999999999996)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">干区敞开 1333</text>
+<line x1="973" y1="561.5799999999999" x2="973" y2="777.38" stroke="#9a9287" stroke-width="1.2" />
+<line x1="967" y1="567.5799999999999" x2="979" y2="555.5799999999999" stroke="#9a9287" stroke-width="1.4" />
+<line x1="967" y1="783.38" x2="979" y2="771.38" stroke="#9a9287" stroke-width="1.4" />
+<text x="963" y="669.48" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 963 669.48)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">830</text>
+<line x1="973" y1="777.38" x2="973" y2="972.38" stroke="#9a9287" stroke-width="1.2" />
+<line x1="967" y1="783.38" x2="979" y2="771.38" stroke="#9a9287" stroke-width="1.4" />
+<line x1="967" y1="978.38" x2="979" y2="966.38" stroke="#9a9287" stroke-width="1.4" />
+<text x="963" y="874.88" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 963 874.88)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">厨房门洞 750</text>
+<line x1="973" y1="972.38" x2="973" y2="1255" stroke="#9a9287" stroke-width="1.2" />
+<line x1="967" y1="978.38" x2="979" y2="966.38" stroke="#9a9287" stroke-width="1.4" />
+<line x1="967" y1="1261" x2="979" y2="1249" stroke="#9a9287" stroke-width="1.4" />
+<text x="963" y="1113.69" font-size="20" fill="#5c564c" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" transform="rotate(-90 963 1113.69)" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">1087</text>
+<line x1="340" y1="246.2" x2="496" y2="246.2" stroke="#b3aa9c" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="418" y="237.2" font-size="17" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">深 600</text>
+<line x1="340" y1="605" x2="496" y2="605" stroke="#b3aa9c" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="418" y="596" font-size="17" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">深 600</text>
+<line x1="340" y1="902" x2="431" y2="902" stroke="#b3aa9c" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="385.5" y="893" font-size="17" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">深 350</text>
+<rect x="280" y="1353" width="700" height="96" rx="10" fill="#fbf9f5" stroke="#ded7c9"/>
+<rect x="298" y="1369" width="26" height="18" fill="#e7e1d6" />
+<rect x="298" y="1369" width="26" height="18" fill="url(#hatch)" />
+<text x="336" y="1384" font-size="17" fill="#6f6a5e" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">墙体（厚度示意）</text>
+<rect x="500" y="1369" width="26" height="18" fill="url(#wood)" stroke="#9c7c52"/>
+<text x="538" y="1384" font-size="17" fill="#6f6a5e" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">定制柜</text>
+<line x1="640" y1="1367" x2="640" y2="1389" stroke="#8f8878" stroke-width="3" />
+<text x="676" y="1384" font-size="17" fill="#6f6a5e" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">门扇 / 开启方向</text>
+<rect x="298" y="1407" width="26" height="18" fill="none" stroke="#a98a5f" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="336" y="1422" font-size="17" fill="#6f6a5e" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">抽屉盒深 300（虚线）</text>
+<text x="538" y="1422" font-size="17" fill="#6f6a5e" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#fdfcfa" stroke-width="5" stroke-linejoin="round">灰虚线 = 门洞 / 敞开处</text>
+</svg>

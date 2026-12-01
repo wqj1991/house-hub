@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方向 A · 刻度带</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+  /* 分组头 = 一条"施工刻度带"：标题 + 5 个小方块（每块 = 一间房），定了一间亮一块。
+     底色不再用白膜（浅色底膜下看不见），改成跟文字色混出来的中性洗色。 */
+  .mat-group {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 10px 12px; border-radius: 13px; text-align: left;
+    font: inherit; color: inherit; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--text-main) 13%, transparent);
+    background: color-mix(in srgb, var(--text-main) 5%, transparent);
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+  .mat-group:hover { background: color-mix(in srgb, var(--text-main) 8%, transparent); border-color: color-mix(in srgb, var(--text-main) 22%, transparent); }
+  .mat-group:active { transform: scale(0.996); }
+  .mat-group:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+
+  .mg-title { font-size: 15px; font-weight: 800; letter-spacing: 0.01em; }
+  .mg-count { font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .mg-count b { font-weight: 700; color: var(--text-sub); }
+
+  .mg-ticks { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .mg-ticks i {
+    width: 7px; height: 15px; border-radius: 2px;
+    background: color-mix(in srgb, var(--text-main) 14%, transparent);
+    transition: background 0.2s ease;
+  }
+  .mg-ticks i.done { background: var(--accent-cyan); }
+
+  .chev { width: 13px; height: 13px; flex: 0 0 auto; color: var(--text-sub); transition: transform 0.18s ease; }
+  .mat-group[aria-expanded="true"] .chev { transform: rotate(90deg); }
+
+  .body { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding-left: 12px; animation: fade 0.18s ease both; }
+  .body[hidden] { display: none; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-tone="dawn">
+<div class="wrap">
+  <div class="topbar">
+    <div class="dir">A · 刻度带
+      <span>分组头像一条施工刻度：五间房各占一个小方块，做一间亮一间。段位比进度条说得更具体，也不用额外一行字。</span>
+    </div>
+    <div class="switch">
+      <button data-tone-set="dawn" aria-pressed="true">晨曦暖白</button>
+      <button data-tone-set="glacier" aria-pressed="false">极光冰川</button>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <div class="card-title">🧱 整体选材</div>
+      <div class="card-sub">禧悦兴城 · 13 项</div>
+      <div class="stat-row">
+        <span class="stat">选材报价<b>4.6 万</b></span>
+        <span class="stat">已定<b>2/13</b></span>
+        <span class="stat">还没定<b>11</b></span>
+      </div>
+      <div class="caption">折叠状态</div>
+
+      <button class="mat-group" aria-expanded="false" data-body="a1" data-toggle>
+        <span class="mg-title">地砖</span>
+        <span class="mg-count"><b>0</b>/5</span>
+        <span class="mg-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="body stack" id="a1" hidden>
+        <button class="item"><span><span class="item-name">客厅地砖</span><span class="item-hint">18.2 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">阳台地砖</span><span class="item-hint">5.4 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">厨房地砖</span><span class="item-hint">7.1 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卫生间地砖</span><span class="item-hint">6.3 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卧室地砖</span><span class="item-hint">24.8 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+      </div>
+
+      <div class="stack" style="margin-top: 10px">
+        <button class="item"><span><span class="item-name">瓷砖胶</span><span class="item-hint">配套大砖，薄贴</span></span><span class="tag done">已定</span></button>
+        <button class="item"><span><span class="item-name">美缝剂</span><span class="item-hint">同色系，别用亮片</span></span><span class="tag bought">已买</span></button>
+        <button class="item"><span><span class="item-name">踢脚线</span><span class="item-hint">跟门套同色</span></span><span class="tag todo">没定</span></button>
+      </div>
+
+      <p class="note"><b>取舍：</b>信息最具体，一眼看出"五间房一间都没动"；缺点是大组（比如以后有 8 间）方块会变多。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🧱 整体选材</div>
+      <div class="card-sub">禧悦兴城 · 13 项</div>
+      <div class="stat-row">
+        <span class="stat">选材报价<b>4.6 万</b></span>
+        <span class="stat">已定<b>2/13</b></span>
+        <span class="stat">还没定<b>11</b></span>
+      </div>
+      <div class="caption">展开状态（点标题可收起）</div>
+
+      <button class="mat-group" aria-expanded="true" data-body="a2" data-toggle>
+        <span class="mg-title">地砖</span>
+        <span class="mg-count"><b>2</b>/5</span>
+        <span class="mg-ticks" aria-hidden="true"><i class="done"></i><i class="done"></i><i></i><i></i><i></i></span>
+        <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="body stack" id="a2">
+        <button class="item"><span><span class="item-name">客厅地砖</span><span class="item-hint">600×1200 柔光 · 46 元/片</span></span><span class="tag done">已定</span></button>
+        <button class="item"><span><span class="item-name">阳台地砖</span><span class="item-hint">600×600 防滑 · 18 元/片</span></span><span class="tag done">已定</span></button>
+        <button class="item"><span><span class="item-name">厨房地砖</span><span class="item-hint">7.1 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卫生间地砖</span><span class="item-hint">6.3 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        <button class="item"><span><span class="item-name">卧室地砖</span><span class="item-hint">24.8 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+      </div>
+
+      <p class="note"><b>配色：</b>洗色由 <code>color-mix(--text-main)</code> 算出，浅底/深底自动反过来，不再依赖白膜。</p>
+    </div>
+  </div>
+</div>
+<script src="base.js"></script>
+</body>
+</html>

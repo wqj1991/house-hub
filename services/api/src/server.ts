@@ -20,6 +20,7 @@ import { shuttleRoutes } from "./routes/shuttle";
 import { ensureShuttleSeed } from "./shuttleSeed";
 import { ensureNewProjectSeed } from "./newProjectSeed";
 import { incomeRoutes } from "./routes/income";
+import { foyerDesignRoutes } from "./routes/foyerDesign";
 import { communityRoutes } from "./routes/communities";
 import { newProjectRoutes } from "./routes/newProjects";
 import { ruleRoutes } from "./routes/rules";
@@ -46,8 +47,16 @@ app.use("*", async (c, next) => {
   log.info({ method: c.req.method, path: c.req.path, status: c.res.status, ms: Date.now() - started }, "http");
 });
 
-// 同源部署走 openresty，不经过 CORS；这里只给本机直连调试留门。
-app.use("*", cors({ origin: (origin) => origin ?? "*", credentials: true }));
+// 同源部署走 openresty，不经过 CORS；这里只给本机 / 局域网直连调试留门。
+// 只回显本机与内网来源：反射任意来源等于让任何网页都能带凭证打这台机器。
+const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
+app.use(
+  "*",
+  cors({
+    origin: (origin) => (origin && LOCAL_ORIGIN.test(origin) ? origin : undefined),
+    credentials: true,
+  }),
+);
 
 app.onError((err, c) => {
   if (err instanceof ZodError) {
@@ -63,6 +72,7 @@ routes.route("/", healthRoutes(db, cfg.version));
 routes.route("/", authRoutes(db, cfg.internalToken, cfg.pairKey, cfg.adminUser));
 routes.route("/", syncRoutes(db));
 routes.route("/", incomeRoutes(db));
+  routes.route("/", foyerDesignRoutes(db));
 routes.route("/", commuteRoutes(db));
 routes.route("/", geoRoutes(db, { key: cfg.amapKey, city: cfg.amapCity }));
 routes.route("/", shuttleRoutes(db, { key: cfg.amapKey, city: cfg.amapCity }));

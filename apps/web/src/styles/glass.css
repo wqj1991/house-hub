@@ -182,6 +182,62 @@ html,body{
   color:var(--text-dim);
 }
 
+/*
+ * 选材分组头（地砖 → 客厅 / 阳台 / 厨房 / 卫生间 / 卧室）：
+ * 一条「施工刻度」——这组有几间房就几个方块，做一间亮一间，比一条抽象进度条更具体。
+ * 洗色一律走 color-mix(--text-main)：浅底膜下自动变深、深底膜下自动变亮，一套样式两边都成立
+ * （原来的 rgba(255,255,255,…) 白膜只在深色底膜上看得见，浅色晨曦暖白下等于没有）。
+ * 比下面的细项（.card-inset，13.5px/700）重一档：15px/800 + 一整个盒子。
+ */
+.mat-group{
+  display:flex;align-items:center;gap:10px;width:100%;
+  padding:10px 12px;border-radius:13px;
+  border:1px solid color-mix(in srgb,var(--text-main) 13%,transparent);
+  background:color-mix(in srgb,var(--text-main) 5%,transparent);
+  color:inherit;font:inherit;text-align:left;cursor:pointer;
+  transition:background 0.2s ease,border-color 0.2s ease,transform 0.12s ease;
+}
+.mat-group:hover{
+  background:color-mix(in srgb,var(--text-main) 8%,transparent);
+  border-color:color-mix(in srgb,var(--text-main) 20%,transparent);
+}
+.mat-group:active{transform:scale(0.995)}
+.mat-group:focus-visible{outline:2px solid var(--accent-cyan);outline-offset:2px}
+.mat-group-title{font-size:15px;font-weight:800;color:var(--text-main);letter-spacing:0.01em}
+.mat-group-count{
+  flex:0 0 auto;
+  font-size:11px;font-weight:700;line-height:1.5;
+  color:var(--text-dim);font-variant-numeric:tabular-nums;
+}
+.mat-group-ticks{display:flex;align-items:flex-end;gap:3px;margin-left:auto}
+.mat-group-ticks i{
+  display:block;width:7px;height:15px;border-radius:2px;
+  background:color-mix(in srgb,var(--text-main) 14%,transparent);
+  transition:background 0.3s ease;
+}
+.mat-group-ticks i[data-done="true"]{background:var(--accent-cyan)}
+/* 进行中：实心但用琥珀色，一眼看出哪几间在动、还没做完 */
+.mat-group-ticks i[data-doing="true"]{background:color-mix(in srgb,var(--accent-amber) 80%,transparent)}
+/* 标了「不需要」的：空心格，既不催也不计入分母 */
+.mat-group-ticks i[data-skip="true"]{
+  background:transparent;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text-main) 30%,transparent);
+}
+.mat-group-chevron{display:inline-flex;align-items:center;transition:transform 0.22s ease}
+.mat-group .row-chevron{font-size:13px;color:var(--text-sub)}
+.mat-group[aria-expanded="true"] .mat-group-chevron{transform:rotate(90deg)}
+
+@keyframes mat-group-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.mat-group-body{
+  display:flex;flex-direction:column;gap:8px;
+  margin-top:8px;padding-left:12px;
+  animation:mat-group-in 0.18s ease;
+}
+@media (prefers-reduced-motion:reduce){
+  .mat-group-ticks i,.mat-group-chevron{transition:none}
+  .mat-group-body{animation:none}
+}
+
 /* 通用辅助类 */
 .n{font-family:var(--num);font-variant-numeric:tabular-nums}
 .cyan{color:var(--accent-cyan)}
@@ -592,7 +648,7 @@ body[data-tone="dawn"] .spotlight-item:hover{background:#fff}
 }
 
 /* =====================================================================
-   买房避坑指南体系化精读（响应式双端适配：桌面 1440p / 移动 390p）
+   长文卡片基础样式（购房流程 / 我的 复用：桌面 .guide-card + .guide-p）
    ===================================================================== */
 .guide-card{
   background:var(--card-inset-bg);
@@ -604,10 +660,6 @@ body[data-tone="dawn"] .spotlight-item:hover{background:#fff}
   -webkit-backdrop-filter:blur(24px) saturate(180%);
   box-shadow:var(--glass-highlight), 0 8px 24px rgba(0,8,28,0.06);
   transition:all 0.25s ease;
-}
-.guide-card.hero-card{
-  background:linear-gradient(135deg, rgba(24,192,168,0.12) 0%, rgba(131,56,236,0.08) 100%);
-  border-color:rgba(24,192,168,0.3);
 }
 .guide-title{
   font-size:16px;
@@ -626,9 +678,6 @@ body[data-tone="dawn"] .spotlight-item:hover{background:#fff}
   border-radius:2px;
   flex-shrink:0;
 }
-.guide-title.coral::before{
-  background:var(--accent-coral);
-}
 .guide-p{
   font-size:13px;
   line-height:1.8;
@@ -636,131 +685,10 @@ body[data-tone="dawn"] .spotlight-item:hover{background:#fff}
 }
 .guide-p strong{color:var(--text-main);font-weight:600}
 
-/* 红线网格 */
-.guide-redline-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
-  gap:12px;
-  margin:12px 0 6px;
-}
-.guide-redline-item{
-  background:rgba(255,90,82,0.08);
-  border:1px solid rgba(255,90,82,0.22);
-  border-radius:16px;
-  padding:12px 14px;
-}
-.guide-redline-item b{
-  display:block;
-  color:#FF5A52;
-  font-size:13px;
-  font-weight:700;
-  margin-bottom:4px;
-}
-.guide-redline-item p{
-  font-size:12px;
-  color:var(--text-sub);
-  line-height:1.55;
-  margin:0;
-}
-
-/* 思维对开网格 (总价 vs 总成本) */
-.guide-vs-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
-  gap:12px;
-  margin:12px 0 6px;
-}
-.guide-vs-box{
-  background:rgba(255,255,255,0.04);
-  border:1px solid var(--glass-border-subtle);
-  border-radius:18px;
-  padding:14px 16px;
-}
-.guide-vs-box.trap{
-  border-color:rgba(255,90,82,0.3);
-  background:rgba(255,90,82,0.05);
-}
-.guide-vs-box.rule{
-  border-color:rgba(24,192,168,0.3);
-  background:rgba(24,192,168,0.05);
-}
-.guide-vs-box h4{
-  font-size:13px;
-  font-weight:700;
-  margin-bottom:8px;
-}
-.guide-vs-box.trap h4{color:#FF5A52}
-.guide-vs-box.rule h4{color:var(--accent-cyan)}
-.guide-vs-box ul{
-  list-style:none;
-  padding:0;
-  margin:0;
-  font-size:12px;
-  line-height:1.75;
-  color:var(--text-sub);
-}
-
-/* 现场勘验可折叠手风琴 */
-.guide-accordion{
-  background:rgba(255,255,255,0.04);
-  border:1px solid var(--glass-border-subtle);
-  border-radius:14px;
-  margin:8px 0;
-  overflow:hidden;
-}
-.guide-accordion summary{
-  padding:11px 14px;
-  font-weight:600;
-  font-size:13px;
-  color:var(--text-main);
-  cursor:pointer;
-  user-select:none;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-}
-.guide-accordion-body{
-  padding:10px 14px 14px;
-  border-top:1px solid var(--glass-border-subtle);
-  font-size:12px;
-  line-height:1.7;
-  color:var(--text-sub);
-}
-
-/* 谈判三要诀与防线网格 */
-.guide-tactics-grid{
-  display:grid;
-  grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
-  gap:10px;
-  margin:10px 0;
-}
-.guide-tactic-card{
-  background:rgba(255,255,255,0.04);
-  border:1px solid var(--glass-border-subtle);
-  border-radius:14px;
-  padding:12px;
-}
-.guide-tactic-card b{
-  font-size:12.5px;
-  font-weight:700;
-  color:var(--text-main);
-  display:block;
-  margin-bottom:4px;
-}
-.guide-tactic-card p{
-  font-size:11.5px;
-  color:var(--text-dim);
-  line-height:1.55;
-  margin:0;
-}
-
 @media (max-width: 1023px) {
   .guide-card{padding:16px 14px;border-radius:20px;margin-bottom:10px}
   .guide-title{font-size:14.5px}
   .guide-p{font-size:12px;line-height:1.7}
-  .guide-redline-grid{grid-template-columns:1fr;gap:8px}
-  .guide-vs-grid{grid-template-columns:1fr;gap:8px}
-  .guide-tactics-grid{grid-template-columns:1fr;gap:8px}
 }
 
 

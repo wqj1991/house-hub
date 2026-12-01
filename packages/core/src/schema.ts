@@ -243,3 +243,104 @@ export const pushBodySchema = z.object({
 
 export type CommunityDTO = z.infer<typeof communitySchema>;
 export type HouseInputDTO = z.infer<typeof houseInputSchema>;
+/* ---------------- 玄关定制柜：给设计师 / 工厂看的需求书 ---------------- */
+
+/** 现场实测条件，全部毫米；数字都是尺子量出来的，不是估的。 */
+export const foyerSiteSchema = z.object({
+  /** 玄关净宽 */
+  widthMm: z.number().int().min(600).max(6000).default(1950),
+  /** 玄关净长（进深方向） */
+  lengthMm: z.number().int().min(600).max(12000).default(4000),
+  /** 玄关可做柜体的净高（到吊顶 / 顶面） */
+  ceilingMm: z.number().int().min(1800).max(3600).default(2400),
+  /** 入户门净宽 */
+  doorWidthMm: z.number().int().min(500).max(2400).default(800),
+  /** 入户门洞上沿到玄关尽头（上端墙）的距离 */
+  doorToTailMm: z.number().int().min(0).max(12000).default(1700),
+  /** 柜位那面墙的可用净长 */
+  cabinetWallMm: z.number().int().min(400).max(8000).default(1600),
+  /** 柜体两端预留的墙缝（墙面不直 / 踢脚线 / 门套收口） */
+  wallGapMm: z.number().int().min(0).max(200).default(10),
+  note: z.string().max(300).default("玄关无窗，右侧墙自入户门起：850 实墙 + 800 卫生间干区门 + 1600 实墙（柜位）。精装交付，不砸墙、不改门洞、不动地暖。"),
+});
+
+/** 柜体规格：外框尺寸 + 板厚 + 内部分区。 */
+export const foyerCabinetSchema = z.object({
+  widthMm: z.number().int().min(400).max(6000).default(1600),
+  heightMm: z.number().int().min(600).max(3000).default(2400),
+  /** 外深（含门板与背板） */
+  depthMm: z.number().int().min(250).max(700).default(400),
+  /** 柜体板厚 */
+  panelMm: z.number().min(9).max(25).default(18),
+  /** 门板厚 */
+  doorMm: z.number().min(9).max(25).default(18),
+  /** 背板厚 */
+  backMm: z.number().min(3).max(18).default(9),
+  /** 层板孔位步距 = 层板净空 + 板厚（默认 200 + 18） */
+  shelfPitchMm: z.number().int().min(32).max(400).default(218),
+  /** 底部镂空上层高度（居家拖鞋） */
+  toeTopMm: z.number().int().min(0).max(400).default(120),
+  /** 底部镂空下层高度（户外鞋 / 短靴） */
+  toeBottomMm: z.number().int().min(0).max(400).default(200),
+  /** 中间开放格高度（只做浅处，放钥匙口罩） */
+  nicheMm: z.number().int().min(0).max(600).default(250),
+  drawerCount: z.number().int().min(0).max(6).default(3),
+  drawerHeightMm: z.number().int().min(80).max(300).default(165),
+  drawerDepthMm: z.number().int().min(150).max(600).default(300),
+  /** 中立板数量：18mm 层板跨度超过 800 必须加，兼作抽屉柜体 */
+  midPanelCount: z.number().int().min(0).max(4).default(2),
+  /** 门高超过 2m 的平开门必须加拉直器 */
+  straightener: z.boolean().default(true),
+  /** 把手做法：拉槽 / 反弹器 / 明装（窄通道不建议明装） */
+  handle: z.enum(["groove", "push", "bar"]).default("groove"),
+  /** 自下而上的分区说明 */
+  structure: z.string().max(600).default("自下而上：双层镂空 200 + 120（无门）→ 3 个抽屉（高 165、深 300）→ 活动层板 5 档 → 中间开放格 250（只做浅处 200）→ 上部活动层板 3 档 → 顶柜；横向 2 块 18mm 中立板切成 3 格，每格内宽约 510。"),
+});
+
+/** 板材、封边、五金、灯：全是要写进合同的条款。 */
+export const foyerSpecSchema = z.object({
+  body: z.string().max(160).default("柜体 18mm ENF 级颗粒板双饰面"),
+  door: z.string().max(160).default("门板 18mm 与柜体同材质同色"),
+  back: z.string().max(160).default("背板 9mm 同色颗粒板，开槽嵌入"),
+  edge: z.string().max(120).default("封边 PUR（最低 EVA，不允许现场手工贴边）"),
+  grade: z.string().max(120).default("环保 ENF ≤0.025 mg/m³，附当年检测报告"),
+  brand: z.string().max(160).default("板材品牌：爱格 / 克诺斯邦 / 露水河 / 大亚，任一均可，需板材侧面喷码可查"),
+  hardware: z.string().max(200).default("铰链 / 滑轨用百隆或同级；抽屉承重 ≥ 25kg；踢脚抽加阻尼"),
+  lamp: z.string().max(200).default("柜底 + 柜内感应灯带 ×2，色温 3000–3500K，充电款免走线，显色 ≥ 90"),
+  installNote: z.string().max(1000).default("安装前复尺；柜体不遮挡强电箱 / 弱电箱；打孔避开水管与地暖；踢脚线、门套处收口用同色盖板。"),
+});
+
+/** 采购清单一行：柜体本身按投影面积算，不重复列在这里。 */
+export const foyerItemSchema = z.object({
+  key: z.string().min(1).max(40),
+  name: z.string().max(60).default(""),
+  spec: z.string().max(120).default(""),
+  qty: z.number().int().min(0).max(99).default(1),
+  /** 预估单价（元） */
+  price: z.number().min(0).max(200000).default(0),
+  done: z.boolean().default(false),
+});
+
+/** 玄关设计需求书整份文档：服务端一行存一份。 */
+export const foyerDesignSchema = z.object({
+  title: z.string().max(80).default("玄关定制鞋柜"),
+  /** 柜体估价口径：元 / ㎡投影（颗粒板双饰面 700–1100） */
+  pricePerSqm: z.number().min(0).max(20000).default(950),
+  site: foyerSiteSchema.default(foyerSiteSchema.parse({})),
+  cabinet: foyerCabinetSchema.default(foyerCabinetSchema.parse({})),
+  spec: foyerSpecSchema.default(foyerSpecSchema.parse({})),
+  items: z
+    .array(foyerItemSchema)
+    .max(30)
+    .default([
+      { key: "lamp", name: "感应灯带 ×2", spec: "3000–3500K，充电款，柜底 + 柜内", qty: 1, price: 300, done: false },
+      { key: "bench", name: "换鞋凳", spec: "成品 700×380×440，带扶手", qty: 1, price: 550, done: false },
+      { key: "mirror", name: "全身镜", spec: "60×160，贴墙免钉", qty: 1, price: 350, done: false },
+      { key: "mat", name: "落尘地垫", spec: "600×900 圈丝 / PVC，可水洗", qty: 1, price: 200, done: false },
+      { key: "hook", name: "挂钩 + 洞洞板", spec: "免钉，玄关侧墙", qty: 1, price: 150, done: false },
+    ]),
+  note: z.string().max(2000).default(""),
+});
+
+export type FoyerDesignDto = z.infer<typeof foyerDesignSchema>;
+export type FoyerDesignItemDto = z.infer<typeof foyerItemSchema>;

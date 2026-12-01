@@ -21,7 +21,7 @@ import {
   type OnlineMode,
   type StepOnline,
 } from "@/lib/purchaseFlow";
-import { Rich } from "@/views/shared/GuideDoc";
+import { Rich } from "@/views/shared/Rich";
 
 /** 双端共用一套内容：桌面吃 .guide-card，移动吃 .m-card.glass，其余结构完全一致。 */
 function cardClass(mobile: boolean): string {

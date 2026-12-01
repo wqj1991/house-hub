@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 2000" width="1500" height="2000">
+<defs>
+  <linearGradient id="wall" x1="0" y1="0" x2="0.3" y2="1">
+    <stop offset="0" stop-color="#e8e2d8"/>
+    <stop offset="0.5" stop-color="#ded7cb"/>
+    <stop offset="1" stop-color="#cfc7ba"/>
+  </linearGradient>
+  <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#cec6ba"/>
+    <stop offset="1" stop-color="#b8b0a4"/>
+  </linearGradient>
+  <linearGradient id="door" x1="0" y1="0" x2="0.12" y2="1">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset="0.55" stop-color="#f8f7f4"/>
+    <stop offset="1" stop-color="#eeece7"/>
+  </linearGradient>
+  <linearGradient id="doorShoe" x1="0" y1="0" x2="0.12" y2="1">
+    <stop offset="0" stop-color="#f4f2ee"/>
+    <stop offset="0.55" stop-color="#eae7e1"/>
+    <stop offset="1" stop-color="#ded9d1"/>
+  </linearGradient>
+  <linearGradient id="oak" x1="0" y1="0" x2="0.15" y2="1">
+    <stop offset="0" stop-color="#cfa87a"/>
+    <stop offset="0.5" stop-color="#bd9668"/>
+    <stop offset="1" stop-color="#9d7a50"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#9c948990"/>
+    <stop offset="0.14" stop-color="#b6ada0"/>
+    <stop offset="1" stop-color="#ada396"/>
+  </linearGradient>
+  <linearGradient id="void" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#3b352e"/>
+    <stop offset="1" stop-color="#5e564b"/>
+  </linearGradient>
+  <radialGradient id="ledGlow" cx="0.5" cy="0" r="0.85">
+    <stop offset="0" stop-color="#ffe9c6" stop-opacity="0.95"/>
+    <stop offset="0.5" stop-color="#ffd39a" stop-opacity="0.32"/>
+    <stop offset="1" stop-color="#ffd39a" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="contact" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#4a4238" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="#4a4238" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="wallCast" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#3b352c" stop-opacity="0.16"/>
+    <stop offset="1" stop-color="#3b352c" stop-opacity="0"/>
+  </linearGradient>
+  <filter id="soft" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="5"/>
+  </filter>
+  <filter id="softer" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="16"/>
+  </filter>
+</defs>
+<rect x="0.0" y="0.0" width="1500.0" height="2000.0" fill="url(#wall)" />
+<rect x="0.0" y="1638.0" width="1500.0" height="362.0" fill="url(#floor)" />
+<rect x="0.0" y="1636.5" width="1500.0" height="3.0" fill="#a9a094" />
+<rect x="208.0" y="158.0" width="46.0" height="1488.0" fill="url(#wallCast)" filter="url(#soft)"/>
+<rect x="1246.0" y="158.0" width="40.0" height="1488.0" fill="url(#wallCast)" filter="url(#soft)"/>
+<ellipse cx="750" cy="1660" rx="545.6" ry="40" fill="url(#contact)" filter="url(#softer)"/>
+<rect x="252.0" y="148.0" width="996.0" height="1492.0" fill="#b7ae9f" />
+<rect x="254.0" y="150.0" width="992.0" height="1488.0" fill="#d5cec2" />
+<rect x="254.0" y="1514.0" width="496.0" height="124.0" fill="url(#void)" />
+<path d="M324 1578 q6 -30 31.08 -30 q10 0 12 15 q6 15 37 15 z" fill="#241f1a" opacity="0.85"/>
+<path d="M430 1586 q6 -26 26.04 -26 q10 0 12 13 q6 13 31 13 z" fill="#241f1a" opacity="0.85"/>
+<path d="M554 1576 q6 -34 32.76 -34 q10 0 12 17 q6 17 39 17 z" fill="#241f1a" opacity="0.85"/>
+<rect x="258.0" y="1513.0" width="488.0" height="3.0" fill="#ffe8c4" opacity="0.6"/>
+<rect x="254.0" y="1514.0" width="496.0" height="30.0" fill="url(#ledGlow)" />
+<rect x="254.0" y="925.0" width="496.0" height="589.0" fill="url(#oak)" />
+<path d="M258 1375.75 L746 1357.75 L746 1365.75 L258 1383.75 z" fill="#8a6a44" opacity="0.9"/>
+<path d="M258 1383.75 L746 1365.75 L746 1371.75 L258 1390.75 z" fill="#6a5133" opacity="0.35"/>
+<path d="M258 1228.5 L746 1210.5 L746 1218.5 L258 1236.5 z" fill="#8a6a44" opacity="0.9"/>
+<path d="M258 1236.5 L746 1218.5 L746 1224.5 L258 1243.5 z" fill="#6a5133" opacity="0.35"/>
+<path d="M258 1081.25 L746 1063.25 L746 1071.25 L258 1089.25 z" fill="#8a6a44" opacity="0.9"/>
+<path d="M258 1089.25 L746 1071.25 L746 1077.25 L258 1096.25 z" fill="#6a5133" opacity="0.35"/>
+<path d="M258 934 L746 916 L746 924 L258 942 z" fill="#8a6a44" opacity="0.9"/>
+<path d="M258 942 L746 924 L746 930 L258 949 z" fill="#6a5133" opacity="0.35"/>
+<rect x="254.0" y="925.0" width="3.0" height="589.0" fill="#7c6244" opacity="0.45"/>
+<rect x="747.0" y="925.0" width="3.0" height="589.0" fill="#7c6244" opacity="0.45"/>
+<path d="M294 1446.375 q5 -17 34 -17 q9 0 11 17 z" fill="#2b2521" opacity="0.8"/>
+<path d="M412 1446.375 q5 -17 34 -17 q9 0 11 17 z" fill="#3a332c" opacity="0.75"/>
+<path d="M320 1299.125 q5 -17 34 -17 q9 0 11 17 z" fill="#2b2521" opacity="0.8"/>
+<path d="M438 1299.125 q5 -17 34 -17 q9 0 11 17 z" fill="#3a332c" opacity="0.75"/>
+<path d="M346 1151.875 q5 -17 34 -17 q9 0 11 17 z" fill="#2b2521" opacity="0.8"/>
+<path d="M464 1151.875 q5 -17 34 -17 q9 0 11 17 z" fill="#3a332c" opacity="0.75"/>
+<rect x="254.0" y="925.0" width="496.0" height="26.0" fill="url(#ledGlow)" />
+<rect x="258.0" y="926.0" width="488.0" height="3.0" fill="#fff4de" opacity="0.9"/>
+<rect x="251.0" y="832.0" width="502.0" height="93.0" fill="url(#doorShoe)" />
+<rect x="251.0" y="832.0" width="502.0" height="4.0" fill="#c9c2b6" opacity="0.9"/>
+<rect x="251.0" y="920.0" width="502.0" height="5.0" fill="#b3aa9d" />
+<rect x="254.0" y="708.0" width="496.0" height="124.0" fill="url(#oak)" />
+<rect x="254.0" y="708.0" width="496.0" height="24.0" fill="url(#ledGlow)" />
+<rect x="258.0" y="709.0" width="488.0" height="3.0" fill="#fff4de" opacity="0.9"/>
+<g>
+  <rect x="280" y="806" width="140" height="12" rx="6" fill="#2d2823" opacity="0.5"/>
+  <rect x="296" y="798" width="56" height="8" rx="4" fill="#211d19" opacity="0.8"/>
+  <circle cx="376" cy="799" r="6" fill="#8b9095"/>
+  <rect x="664" y="810" width="30" height="22" rx="4" fill="#ddd6ca"/>
+  <path d="M679 776 q-11 -18 -3 -28 q12 8 7 28z" fill="#6f8462"/>
+  <path d="M680 780 q12 -16 25 -18 q-4 14 -22 21z" fill="#7f9570"/>
+  <path d="M679 780 q-13 -14 -27 -14 q6 13 23 18z" fill="#65795a"/>
+</g>
+<rect x="254.0" y="150.0" width="496.0" height="558.0" fill="url(#doorShoe)" />
+<rect x="502.0" y="150.0" width="2.5" height="558.0" fill="#a79e90" opacity="0.8"/>
+<rect x="278.0" y="158.0" width="200.0" height="5.0" fill="#9a9184" />
+<rect x="526.0" y="158.0" width="200.0" height="5.0" fill="#9a9184" />
+<rect x="750.0" y="1545.0" width="496.0" height="93.0" fill="#4f4a43" />
+<rect x="750.0" y="398.0" width="496.0" height="1147.0" fill="url(#door)" />
+<rect x="998.0" y="398.0" width="2.5" height="1147.0" fill="#a79e90" opacity="0.8"/>
+<rect x="990.0" y="398.0" width="3.0" height="1147.0" fill="#cfc9c0" opacity="0.85"/>
+<rect x="1003.0" y="398.0" width="3.0" height="1147.0" fill="#cfc9c0" opacity="0.85"/>
+<rect x="750.0" y="150.0" width="496.0" height="248.0" fill="url(#door)" />
+<rect x="998.0" y="150.0" width="2.5" height="248.0" fill="#a79e90" opacity="0.8"/>
+<rect x="750.0" y="395.5" width="496.0" height="2.5" fill="#a79e90" opacity="0.75"/>
+<rect x="774.0" y="158.0" width="200.0" height="5.0" fill="#9a9184" />
+<rect x="1022.0" y="158.0" width="200.0" height="5.0" fill="#9a9184" />
+<rect x="741.0" y="150.0" width="18.0" height="1488.0" fill="url(#door)" />
+<rect x="741.0" y="150.0" width="1.6" height="1488.0" fill="#cfc9c0" />
+<rect x="757.4" y="150.0" width="1.6" height="1488.0" fill="#cfc9c0" />
+<rect x="208.0" y="832.0" width="44.0" height="682.0" fill="url(#doorShoe)" stroke="#cfc9c0" stroke-width="1.4"/>
+<path d="M208 832 L254 842" stroke="#b8b0a2" stroke-width="1.6"/>
+<rect x="244.0" y="858.0" width="5.0" height="46.0" fill="#b8b0a2" opacity="0.9"/>
+<text x="502.0" y="1712.0" font-size="23" font-weight="700" fill="#332f29" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#f3efe7" stroke-width="6" stroke-linejoin="round">鞋柜 800×600 · 南段靠门</text>
+<text x="998.0" y="1712.0" font-size="23" font-weight="700" fill="#332f29" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#f3efe7" stroke-width="6" stroke-linejoin="round">衣柜 800×600 · 北段</text>
+<text x="502.0" y="1742.0" font-size="17" font-weight="400" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#f3efe7" stroke-width="6" stroke-linejoin="round">门开启示意 · 底部留空 200 · 斜插鞋格 · 台面 + 上柜</text>
+<text x="998.0" y="1742.0" font-size="17" font-weight="400" fill="#7d766a" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#f3efe7" stroke-width="6" stroke-linejoin="round">挂长衣 + 短衣双层 · 顶柜</text>
+<text x="254.0" y="98.0" font-size="30" font-weight="700" fill="#33302a" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#f3efe7" stroke-width="6" stroke-linejoin="round">玄关北柜 · 正面（现代简约示意）</text>
+<text x="254.0" y="128.0" font-size="18" font-weight="400" fill="#8b8478" text-anchor="start" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#f3efe7" stroke-width="6" stroke-linejoin="round">总长 1600 · 通高 2400 · 视角：站在走廊朝西看（左=靠入户门，右=靠北端）</text>
+<text x="750.0" y="1786.0" font-size="17" font-weight="400" fill="#8b8478" text-anchor="middle" font-family="Inter, 'Noto Sans SC', 'PingFang SC', sans-serif" paint-order="stroke" stroke="#f3efe7" stroke-width="6" stroke-linejoin="round">同一排柜：通长 1600 × 深 600 × 高 2400，柜门朝东（面向走廊）；南段 800 内为鞋格，北段 800 为衣柜 · 颜色以板材样品为准</text>
+</svg>

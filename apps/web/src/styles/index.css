@@ -93,7 +93,7 @@
 .spotlight-cancel{border:0;background:none;font:inherit;cursor:pointer}
 
 /* ================= 选房（新房 / 二手房） ================= */
-/* 新房 / 二手房主切换：等宽分段 + 滑动滑块，替掉指南页那套「标题 + 说明」两行胶囊 */
+/* 新房 / 二手房主切换：等宽分段 + 滑动滑块，替代旧版「标题 + 说明」两行胶囊 */
 .mode-switchbar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .mode-switch{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:16px;
   background:var(--card-inset-bg);border:1px solid var(--card-inset-border);
@@ -436,3 +436,94 @@ body[data-tone="dawn"] .pick-fold{background:rgba(0,0,0,0.03);border-color:rgba(
   .pick-route-stat b{font-size:15px}
 }
 
+/* ── 玄关定制柜 · 设计需求书：整页详情，跟「我的 → 收入与公积金」同构 ──────── */
+.fds-doc{display:flex;flex-direction:column;gap:12px}
+.fds-head-card{padding:18px 22px;border-radius:18px;display:flex;flex-direction:column;gap:10px}
+.fds-head-bar{display:flex;align-items:center;gap:10px;min-width:0}
+.fds-bar-state{flex:1;min-width:0;text-align:right;font-size:11.5px;color:var(--text-dim);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fds-head-card .g-btn{padding:5px 11px;border:1px solid var(--card-inset-border, rgba(180,195,215,0.4));
+  border-radius:10px;background:var(--card-inset-bg, rgba(255,255,255,0.65));font-size:12px;
+  font-weight:600;color:var(--text-main);cursor:pointer;white-space:nowrap}
+.fds-head-card .g-btn:hover:not(:disabled){background:var(--glass-card-hover, rgba(255,255,255,0.92))}
+.fds-head-card .g-btn:disabled{opacity:.45;cursor:default}
+.fds-head h1{margin:0 0 6px;font-size:19px;font-weight:800;letter-spacing:.2px;color:var(--text-main)}
+.fds-head p{margin:0;font-size:12.5px;line-height:1.7;color:var(--text-sub)}
+.fds-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;list-style:none;
+  font-size:11.5px;color:var(--text-sub)}
+.fds-meta li{position:relative;padding-left:10px}
+.fds-meta li::before{content:"·";position:absolute;left:0;color:var(--text-dim)}
+.fds-sec{padding:18px 22px;border-radius:18px}
+.fds-sec h2{margin:0 0 10px;font-size:14px;font-weight:800;color:var(--text-main)}
+.fds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:10px 14px}
+.fds-col{display:grid;grid-template-columns:1fr;gap:8px}
+.fds-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fds-field-lb{font-size:11.5px;font-weight:600;color:var(--text-sub)}
+.fds-field-in{display:flex;align-items:center;gap:6px}
+.fds-field-in input{flex:1;min-width:0}
+.fds-field-in i{font-style:normal;font-size:11px;color:var(--text-dim);white-space:nowrap}
+.fds-field-hint{font-size:10.5px;color:var(--text-dim)}
+.fds-field input,.fds-field textarea,.fds-field select{width:100%;min-width:0;padding:6px 8px;border-radius:8px;
+  border:1px solid var(--card-inset-border, rgba(180,195,215,0.4));
+  background:var(--card-inset-bg, rgba(255,255,255,0.65));color:var(--text-main);
+  font-size:12.5px;font-family:inherit;outline:none}
+.fds-field textarea{resize:vertical}
+.fds-field input:focus,.fds-field textarea:focus,.fds-field select:focus{
+  border-color:var(--accent-cyan);box-shadow:0 0 0 3px rgba(2,132,199,0.16)}
+.fds-field-wide{grid-column:1/-1}
+.fds-field-slim{flex:0 0 230px}
+.fds-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-top:10px}
+.fds-check{display:flex;align-items:center;gap:6px;padding-bottom:7px;font-size:12.5px;
+  color:var(--text-sub);cursor:pointer}
+.fds-check input{width:15px;height:15px;accent-color:var(--accent-cyan)}
+.fds-req{display:grid;gap:6px;margin:0;padding-left:20px;font-size:12.5px;line-height:1.75;color:var(--text-sub)}
+.fds-req li::marker{font-weight:700;color:var(--accent-cyan)}
+.fds-table{width:100%;margin-top:10px;border-collapse:collapse;font-size:12px}
+.fds-table th,.fds-table td{padding:6px 8px;text-align:left;vertical-align:middle;
+  border-bottom:1px solid var(--card-inset-border, rgba(180,195,215,0.4));color:var(--text-main)}
+.fds-table th{font-size:11px;font-weight:700;color:var(--text-sub);
+  background:var(--card-inset-bg, rgba(255,255,255,0.65))}
+.fds-table tfoot td{font-weight:800;color:var(--text-main);background:var(--card-inset-bg, rgba(255,255,255,0.65))}
+.fds-table th:last-child,.fds-table td:last-child{text-align:right;white-space:nowrap}
+.fds-cell{width:100%;min-width:0;padding:4px 6px;border:1px solid transparent;border-radius:6px;
+  background:transparent;color:var(--text-main);font-size:12px;font-family:inherit;outline:none}
+.fds-cell:hover{border-color:var(--glass-border-subtle, rgba(180,195,215,0.35));
+  background:var(--card-inset-bg, rgba(255,255,255,0.4))}
+.fds-cell:focus{border-color:var(--accent-cyan);outline:none}
+.fds-cell-num{width:76px;text-align:right}
+.fds-hint{margin:8px 0 0;font-size:11.5px;line-height:1.7;color:var(--text-sub)}
+.fds-render{display:block;width:100%;max-width:460px;margin:14px auto 4px;border-radius:14px;
+  border:1px solid var(--card-inset-border, rgba(180,195,215,0.35));
+  box-shadow:0 10px 28px rgba(3,7,18,0.16)}
+.fds-plan{max-width:100%}
+.fds-foot{padding:2px 4px;font-size:11px;line-height:1.7;color:var(--text-dim);text-align:center}
+
+@media (max-width:1023px){
+  .fds-doc{gap:10px}
+  .fds-head-card{padding:16px 18px;border-radius:24px}
+  .fds-head h1{font-size:16px}
+  .fds-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+  .fds-field-slim{flex:1 1 100%}
+  .fds-req,.fds-table{font-size:11.5px}
+  .fds-table th,.fds-table td{padding:5px 5px}
+  .fds-cell{padding:3px 4px;font-size:11.5px}
+  .fds-cell-num{width:60px}
+  .fds-sec{padding:16px 18px;border-radius:24px}
+}
+
+@media print{
+  .fds-doc{gap:0}
+  .fds-head-bar{display:none !important}
+  .fds-head-card,.fds-sec{padding:0 0 12px;border:0 !important;border-radius:0;
+    background:#fff !important;box-shadow:none !important;backdrop-filter:none !important;
+    -webkit-backdrop-filter:none !important}
+  .fds-head h1,.fds-sec h2,.fds-table tfoot td{color:#111}
+  .fds-head p,.fds-meta,.fds-field-lb,.fds-req,.fds-hint,.fds-table th{color:#333}
+  .fds-field-hint,.fds-field-in i,.fds-foot{color:#555}
+  .fds-table th,.fds-table tfoot td{background:#f4f4f4}
+  .fds-table th,.fds-table td{border-bottom:1px solid #ccc}
+  .fds-field input,.fds-field textarea,.fds-field select,.fds-cell{
+    padding:0;border:0;background:transparent;color:#111;box-shadow:none;resize:none}
+  .fds-cell-num{width:auto}
+  .fds-sec,.fds-table tr{break-inside:avoid;page-break-inside:avoid}
+}

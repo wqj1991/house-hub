@@ -3,7 +3,7 @@ import { ApiRoutes } from "@house/protocol";
 import { deviceAuth } from "../auth";
 import type { AppEnv } from "../auth";
 import type { Db } from "../db";
-import { AMAP_ROUTE_MODES, AmapError, amapConfigured, geocodeAddress, routePath, searchPlaces } from "../amap";
+import { AMAP_ROUTE_MODES, AmapError, amapConfigured, aroundPlaces, geocodeAddress, routePath, searchPlaces } from "../amap";
 import type { AmapRouteMode } from "../amap";
 
 /**
@@ -46,6 +46,36 @@ export function geoRoutes(db: Db, opts: GeoOptions): Hono<AppEnv> {
     if (q.length < 2) return c.json({ items: [], configured });
     try {
       const items = await searchPlaces(opts.key, q, { city, limit: Number.isFinite(limit) ? limit : 8 });
+      return c.json({ items, configured });
+    } catch (err) {
+      if (err instanceof AmapError) {
+        return c.json({ code: err.code, message: err.message, items: [], configured }, errorStatus(err));
+      }
+      throw err;
+    }
+  });
+
+  /**
+   * 周边 POI：家里坐标 + 半径（米），按距离由近到远。
+   * 关键词和分类至少给一个（地铁站 / 学校 / 医院 / 商场 / 公园 走 types，商圈走 keyword）。
+   */
+  app.get(ApiRoutes.geoAround, auth, async (c) => {
+    const point = parsePoint(c.req.query("location"));
+    if (!point) {
+      return c.json({ code: "bad_point", message: "location 要写成 lng,lat", items: [], configured }, 400);
+    }
+    const keyword = (c.req.query("keyword") ?? "").trim();
+    const types = (c.req.query("types") ?? "").trim();
+    if (!keyword && !types) return c.json({ items: [], configured });
+    const radius = Number(c.req.query("radius") ?? "1500");
+    const limit = Number(c.req.query("limit") ?? "10");
+    try {
+      const items = await aroundPlaces(opts.key, point, {
+        keyword,
+        types,
+        radius: Number.isFinite(radius) ? radius : 1500,
+        limit: Number.isFinite(limit) ? limit : 10,
+      });
       return c.json({ items, configured });
     } catch (err) {
       if (err instanceof AmapError) {

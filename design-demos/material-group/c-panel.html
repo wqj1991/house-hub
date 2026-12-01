@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方向 C · 嵌套面板</title>
+<link rel="stylesheet" href="base.css" />
+<style>
+  /* 分组是一块"容器"：面板自己包住组头和细项，组头比细项深一档、下面一条发丝线。
+     层级靠"包含关系"讲，不再靠两个盒子互相比亮度。 */
+  .mat-panel {
+    border-radius: 16px; overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--text-main) 14%, transparent);
+    background: color-mix(in srgb, var(--text-main) 3%, transparent);
+    transition: border-color 0.16s ease;
+  }
+  .mat-panel:hover { border-color: color-mix(in srgb, var(--text-main) 22%, transparent); }
+
+  .mat-group {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 11px 13px; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: color-mix(in srgb, var(--text-main) 6%, transparent);
+    border: 0; border-radius: 0;
+  }
+  .mat-group:hover { background: color-mix(in srgb, var(--text-main) 9%, transparent); }
+  .mat-group:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: -3px; }
+
+  .mg-title { font-size: 15px; font-weight: 800; letter-spacing: 0.01em; }
+  .mg-meta { font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .mg-meta b { color: var(--text-sub); font-weight: 700; }
+  .mg-dots { display: flex; gap: 4px; margin-left: auto; }
+  .mg-dots i { width: 5px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text-main) 22%, transparent); }
+  .mg-dots i.done { background: var(--accent-cyan); }
+  .chev { width: 13px; height: 13px; flex: 0 0 auto; color: var(--text-dim); transition: transform 0.18s ease; }
+  .mat-group[aria-expanded="true"] .chev { transform: rotate(90deg); }
+
+  .body { animation: fade 0.18s ease both; border-top: 1px solid color-mix(in srgb, var(--text-main) 9%, transparent); }
+  .body[hidden] { display: none; }
+  @keyframes fade { from { opacity: 0; transform: translateY(-3px); } }
+
+  /* 细项在面板里：只靠发丝线分隔，没有自己的边框 —— 于是"组"当然大于"项" */
+  .row {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 10px 13px 10px 15px; text-align: left; font: inherit; color: inherit;
+    background: none; border: 0; cursor: pointer; transition: background 0.14s ease;
+  }
+  .row + .row { border-top: 1px solid color-mix(in srgb, var(--text-main) 7%, transparent); }
+  .row:hover { background: color-mix(in srgb, var(--text-main) 4%, transparent); }
+  .row-name { font-size: 13px; font-weight: 700; }
+  .row-hint { font-size: 10.5px; color: var(--text-dim); margin-top: 2px; }
+  .row .tag { font-size: 10.5px; }
+
+  .solo { display: flex; flex-direction: column; gap: 8px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-tone="dawn">
+<div class="wrap">
+  <div class="topbar">
+    <div class="dir">C · 嵌套面板
+      <span>分组 = 一块面板，组头和细项住在同一块里，组头底色深一档、中间一条发丝线。细项不再各带边框，整体能省下不少高度。</span>
+    </div>
+    <div class="switch">
+      <button data-tone-set="dawn" aria-pressed="true">晨曦暖白</button>
+      <button data-tone-set="glacier" aria-pressed="false">极光冰川</button>
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="card">
+      <div class="card-title">🧱 整体选材</div>
+      <div class="card-sub">禧悦兴城 · 13 项</div>
+      <div class="stat-row">
+        <span class="stat">选材报价<b>4.6 万</b></span>
+        <span class="stat">已定<b>2/13</b></span>
+        <span class="stat">还没定<b>11</b></span>
+      </div>
+      <div class="caption">折叠状态</div>
+
+      <div class="mat-panel">
+        <button class="mat-group" aria-expanded="false" data-body="c1" data-toggle>
+          <span class="mg-title">地砖</span>
+          <span class="mg-meta"><b>0</b>/5 已定</span>
+          <span class="mg-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="body" id="c1" hidden>
+          <button class="row"><span><span class="row-name">客厅地砖</span><span class="row-hint">18.2 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+          <button class="row"><span><span class="row-name">阳台地砖</span><span class="row-hint">5.4 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+          <button class="row"><span><span class="row-name">厨房地砖</span><span class="row-hint">7.1 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+          <button class="row"><span><span class="row-name">卫生间地砖</span><span class="row-hint">6.3 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+          <button class="row"><span><span class="row-name">卧室地砖</span><span class="row-hint">24.8 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        </div>
+      </div>
+
+      <div class="solo" style="margin-top: 10px">
+        <button class="item"><span><span class="item-name">瓷砖胶</span><span class="item-hint">配套大砖，薄贴</span></span><span class="tag done">已定</span></button>
+        <button class="item"><span><span class="item-name">美缝剂</span><span class="item-hint">同色系，别用亮片</span></span><span class="tag bought">已买</span></button>
+        <button class="item"><span><span class="item-name">踢脚线</span><span class="item-hint">跟门套同色</span></span><span class="tag todo">没定</span></button>
+      </div>
+
+      <p class="note"><b>取舍：</b>最"整理过"、最省高度（细项去边框），组和项的大小关系一目了然；代价是细项不再像能单独拎出来的卡片。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🧱 整体选材</div>
+      <div class="card-sub">禧悦兴城 · 13 项</div>
+      <div class="stat-row">
+        <span class="stat">选材报价<b>4.6 万</b></span>
+        <span class="stat">已定<b>2/13</b></span>
+        <span class="stat">还没定<b>11</b></span>
+      </div>
+      <div class="caption">展开状态</div>
+
+      <div class="mat-panel">
+        <button class="mat-group" aria-expanded="true" data-body="c2" data-toggle>
+          <span class="mg-title">地砖</span>
+          <span class="mg-meta"><b>2</b>/5 已定</span>
+          <span class="mg-dots" aria-hidden="true"><i class="done"></i><i class="done"></i><i></i><i></i><i></i></span>
+          <svg class="chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="body" id="c2">
+          <button class="row"><span><span class="row-name">客厅地砖</span><span class="row-hint">600×1200 柔光 · 46 元/片</span></span><span class="tag done">已定</span></button>
+          <button class="row"><span><span class="row-name">阳台地砖</span><span class="row-hint">600×600 防滑 · 18 元/片</span></span><span class="tag done">已定</span></button>
+          <button class="row"><span><span class="row-name">厨房地砖</span><span class="row-hint">7.1 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+          <button class="row"><span><span class="row-name">卫生间地砖</span><span class="row-hint">6.3 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+          <button class="row"><span><span class="row-name">卧室地砖</span><span class="row-hint">24.8 ㎡ · 还没选，点开挑</span></span><span class="tag todo">没定</span></button>
+        </div>
+      </div>
+
+      <p class="note"><b>配色：</b>面板用 <code>--text-main</code> 3%，组头 6%，发丝线 7–9%，全部跟着底膜自动反转。</p>
+    </div>
+  </div>
+</div>
+<script src="base.js"></script>
+</body>
+</html>

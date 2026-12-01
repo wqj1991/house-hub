@@ -13,7 +13,7 @@ function hashKey(): string {
   return window.location.hash.replace(/^#\/?/, "");
 }
 
-/** 深链可能是「视图/子资源」（如 picks/fs-1010130563），取第一段当视图 key。 */
+/** 深链可能是「视图/子资源」（如 house/route），取第一段当视图 key。 */
 function viewKey(raw: string): string {
   return raw.split("/")[0] ?? raw;
 }
@@ -25,9 +25,9 @@ function initialKey(keys: string[], fallback: string): string {
 
 /** 桌面导轨 key ↔ 手机屏 key：深链只给一个 key 时两边都能落到对应内容。 */
 const NAV_TO_SCREEN: Record<string, string> = {
-  // 选房两端共用一份数据：桌面双列挑盘，手机单列卡片
-  picks: "pk",
-  guide: "gd",
+  // 房子两端共用同一份本机档案：桌面四段排版，手机单列堆叠
+  house: "hs",
+  renovation: "zx",
   flow: "fl",
   money: "my",
   compare: "cm",
@@ -39,13 +39,13 @@ function initialScreen(): string {
   const raw = viewKey(hashKey());
   const screens = MOBILE_SCREENS.map((s) => s.key);
   if (screens.includes(raw)) return raw;
-  return NAV_TO_SCREEN[raw] ?? "ov";
+  return NAV_TO_SCREEN[raw] ?? "hs";
 }
 
 /** 反向表：手机屏 key → 桌面导轨 key（me 被「组件库 / 我的」共用，取「我的与主题」）。 */
 const SCREEN_TO_NAV: Record<string, string> = {
-  pk: "picks",
-  gd: "guide",
+  hs: "house",
+  zx: "renovation",
   fl: "flow",
   my: "money",
   cm: "compare",

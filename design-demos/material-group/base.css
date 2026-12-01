@@ -1,0 +1,108 @@
+/* 共享层：直接搬 glass.css 的 token（Dawn 浅色 / Glacier 深色两套底膜），
+   草稿里的每个颜色都必须来自变量，才能在两种 tone 下都成立。 */
+:root {
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --num: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
+
+  --bg-space: #EEF3F8;
+  --bg-grad: radial-gradient(circle at 15% 15%, #F8FAFC 0%, #EDF3F9 50%, #E2EBF4 100%);
+  --glass-card: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.92);
+  --glass-shadow: 0 14px 34px -10px rgba(40, 70, 110, 0.1), inset 0 1px 0 #FFFFFF;
+
+  --text-main: #111E33;
+  --text-sub: rgba(17, 30, 51, 0.72);
+  --text-dim: rgba(17, 30, 51, 0.48);
+
+  --accent-cyan: #0284C7;
+  --accent-amber: #D97706;
+  --accent-coral: #DC2626;
+  --accent-emerald: #059669;
+
+  --inset-bg: rgba(255, 255, 255, 0.65);
+  --inset-border: rgba(180, 195, 215, 0.4);
+}
+
+body[data-tone="glacier"] {
+  --bg-grad: radial-gradient(circle at 15% 15%, #0B2C3D 0%, #061824 50%, #030B12 100%);
+  --glass-card: rgba(18, 28, 44, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.24);
+  --glass-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+
+  --text-main: #FFFFFF;
+  --text-sub: rgba(255, 255, 255, 0.72);
+  --text-dim: rgba(255, 255, 255, 0.45);
+
+  --accent-cyan: #18C0A8;
+  --accent-amber: #FFB84D;
+  --accent-coral: #FF5A52;
+  --accent-emerald: #3DDC97;
+
+  --inset-bg: rgba(255, 255, 255, 0.08);
+  --inset-border: rgba(255, 255, 255, 0.14);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 26px 18px 70px;
+  font-family: var(--sans);
+  color: var(--text-main);
+  background: var(--bg-grad);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: 1080px; margin: 0 auto; }
+
+.topbar { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 20px; }
+.dir { font-size: 21px; font-weight: 800; letter-spacing: 0.01em; }
+.dir span { display: block; margin-top: 6px; font-size: 12.5px; font-weight: 500; line-height: 1.55; color: var(--text-sub); letter-spacing: 0; max-width: 560px; }
+
+.switch { display: flex; gap: 6px; margin-left: auto; }
+.switch button {
+  font: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 12px;
+  border-radius: 999px; cursor: pointer; color: var(--text-sub);
+  border: 1px solid color-mix(in srgb, var(--text-main) 15%, transparent);
+  background: transparent; transition: 0.16s ease;
+}
+.switch button[aria-pressed="true"] { background: color-mix(in srgb, var(--text-main) 11%, transparent); color: var(--text-main); }
+
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(370px, 1fr)); gap: 18px; align-items: start; }
+
+.card {
+  border-radius: 22px; padding: 16px 16px 15px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-card);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(20px);
+}
+
+.card-title { font-size: 15px; font-weight: 800; }
+.card-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 3px; }
+.stat-row { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 11px 0 13px; }
+.stat { display: flex; align-items: baseline; gap: 5px; font-size: 11.5px; color: var(--text-dim); }
+.stat b { font-size: 14.5px; font-weight: 800; color: var(--text-main); font-variant-numeric: tabular-nums; }
+
+.caption { margin: 13px 0 7px; font-size: 11px; font-weight: 700; color: var(--text-dim); letter-spacing: 0.04em; }
+
+.item {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 13px; border-radius: 13px; text-align: left;
+  border: 1px solid var(--inset-border); background: var(--inset-bg);
+  font: inherit; color: inherit; cursor: pointer; transition: 0.16s ease;
+}
+.item:hover { border-color: color-mix(in srgb, var(--text-main) 24%, transparent); }
+.item-name { font-size: 13.5px; font-weight: 700; }
+.item-hint { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+.tag { margin-left: auto; flex: 0 0 auto; font-size: 11px; padding: 2px 9px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.tag.todo { color: var(--text-sub); border-color: color-mix(in srgb, var(--text-main) 24%, transparent); }
+.tag.done { color: var(--accent-cyan); border-color: color-mix(in srgb, var(--accent-cyan) 45%, transparent); }
+.tag.bought { color: var(--accent-emerald); border-color: color-mix(in srgb, var(--accent-emerald) 45%, transparent); }
+
+.note { margin: 14px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--text-dim); }
+.note b { color: var(--text-sub); font-weight: 700; }
+
+.stack { display: flex; flex-direction: column; gap: 8px; }
