@@ -97,8 +97,9 @@ async function main() {
   const tar = path.join(os.tmpdir(), TARBALL);
   fs.rmSync(tar, { force: true });
   const excludes = ["node_modules", ".git", ".env", "var", "target", "apps/shell/src-tauri/target", ".vite", "coverage", "apps/web/dist/.vite"];
+  // --force-local：Windows 下 tar 会把 "D:/..." 里的盘符当远端主机名（Cannot connect to C/D），加上它强制按本地路径解。
   sh([
-    "tar czf", JSON.stringify(posix(tar)),
+    "tar --force-local -czf", JSON.stringify(posix(tar)),
     ...excludes.map((e) => "--exclude=" + JSON.stringify("./" + e)),
     "./package.json ./pnpm-lock.yaml ./pnpm-workspace.yaml",
     "./apps/web ./packages ./services ./infra ./scripts ./docs",
