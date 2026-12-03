@@ -26,6 +26,15 @@ export interface Config {
   amapKey: string;
   /** 高德默认城市：地点检索的 city 缺省值，请求里可以覆盖 */
   amapCity: string;
+  /** 家电选购 AI：OpenAI 兼容接口。Key 只在服务端，客户端永远拿不到。 */
+  aiBaseUrl: string;
+  aiApiKey: string;
+  aiModel: string;
+  aiTimeoutMs: number;
+  /** 兜底模型：主模型超时/报错/返回不合法时再试这一套（可以换服务商，base/key 各一套） */
+  aiFallbackBaseUrl: string;
+  aiFallbackApiKey: string;
+  aiFallbackModel: string;
   logLevel: string;
   version: string;
 }
@@ -54,6 +63,15 @@ export function loadConfig(): Config {
     // 沿用 house / luohu 两个老项目的变量名 AMAP_KEY，同一台机器不必写两份
     amapKey: (process.env.HOUSE_AMAP_KEY ?? process.env.AMAP_KEY ?? "").trim(),
     amapCity: (process.env.HOUSE_AMAP_CITY ?? "北京").trim() || "北京",
+    // OpenAI 兼容接口：base 形如 https://api.example.com/v1（不带 /chat/completions）
+    aiBaseUrl: (process.env.HOUSE_AI_BASE_URL ?? "").trim(),
+    aiApiKey: (process.env.HOUSE_AI_API_KEY ?? "").trim(),
+    aiModel: (process.env.HOUSE_AI_MODEL ?? "deepseek-chat").trim() || "deepseek-chat",
+    aiTimeoutMs: Number(process.env.HOUSE_AI_TIMEOUT_MS ?? 60_000),
+    // 兜底模型：可以换服务商，三件套要么都填要么都不填
+    aiFallbackBaseUrl: (process.env.HOUSE_AI_FALLBACK_BASE_URL ?? "").trim(),
+    aiFallbackApiKey: (process.env.HOUSE_AI_FALLBACK_API_KEY ?? "").trim(),
+    aiFallbackModel: (process.env.HOUSE_AI_FALLBACK_MODEL ?? "").trim(),
     logLevel: process.env.HOUSE_LOG_LEVEL ?? "info",
     // systemd 直跑 tsx 时没有 npm_package_version，读仓库根 package.json（version.mjs 的唯一真值），
     // 否则 /health 会一直报旧版本号。

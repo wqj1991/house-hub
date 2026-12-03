@@ -46,6 +46,10 @@ sudo corepack enable && sudo corepack prepare pnpm@11.25.0 --activate
 sudo install -m 600 -o house -g house /dev/null /opt/house/api.env
 sudo install -m 600 -o house -g house /dev/null /opt/house/worker.env
 #   api.env:    PORT=8787  HOST=127.0.0.1  HOUSE_DB_PATH=/var/lib/house/house.db  HOUSE_INTERNAL_TOKEN=...
+#   家电选购 AI 再加三条：HOUSE_AI_BASE_URL=https://api.deepseek.com/v1  HOUSE_AI_API_KEY=sk-...
+#   HOUSE_AI_MODEL=deepseek-chat（可选 HOUSE_AI_TIMEOUT_MS）；留空则「AI 推荐/补参数」返回 503，其余功能不受影响
+#   兜底模型可换服务商：HOUSE_AI_FALLBACK_BASE_URL / HOUSE_AI_FALLBACK_API_KEY / HOUSE_AI_FALLBACK_MODEL，
+#   主模型超时/报错/返回不合法 JSON 时自动改用它；三件套要么都填要么都不填
 #   worker.env: HOUSE_API=http://127.0.0.1:8787  HOUSE_INTERNAL_TOKEN=...（同一个值）
 
 sudo cp infra/systemd/*.service infra/systemd/*.timer /etc/systemd/system/

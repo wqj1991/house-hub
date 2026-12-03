@@ -8,6 +8,7 @@ import { CpScreen } from "./mobile/CpScreen";
 import { FlScreen } from "./mobile/FlScreen";
 import { MeScreen } from "./mobile/MeScreen";
 import { MyScreen } from "./mobile/MyScreen";
+import { ApplianceDoc } from "./shared/ApplianceDoc";
 import { MyHouseDoc } from "./shared/MyHouseDoc";
 import { RenovationDoc } from "./shared/RenovationDoc";
 import { ThinkDoc } from "./shared/ThinkDoc";
@@ -16,6 +17,7 @@ import type { DesktopView } from "@/shell/nav";
 export const DESKTOP_VIEWS: Record<DesktopView, () => ReactNode> = {
   house: () => <MyHouseDoc variant="desktop" />,
   renovation: () => <RenovationDoc variant="desktop" />,
+  appliance: () => <ApplianceDoc variant="desktop" />,
   flow: () => <FlowView />,
   commute: () => <CommuteView />,
   components: () => <ComponentsView />,
@@ -27,6 +29,7 @@ export const MOBILE_SCREENS: Array<{ key: string; node: ReactNode }> = [
   { key: "hs", node: <MyHouseDoc variant="mobile" /> },
   { key: "fl", node: <FlScreen /> },
   { key: "zx", node: <RenovationDoc variant="mobile" /> },
+  { key: "jd", node: <ApplianceDoc variant="mobile" /> },
   { key: "cm", node: <CmScreen /> },
   { key: "my", node: <MyScreen /> },
   { key: "cp", node: <CpScreen /> },

@@ -52,6 +52,10 @@ export function humanError(err: unknown, fallback = "没成功"): string {
   const raw = typeof err === "string" ? err : ((err as Error | undefined)?.message ?? "");
   const matched = raw.match(/^\s*\d{3}\s*[\w-]*\s*:\s*([\s\S]+)$/);
   const text = (matched ? matched[1] : raw).trim();
+  // fetch 在网络层就失败时只会给一句 Failed to fetch，用户看不出是 API 没起还是被重启
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(text)) {
+    return `连不上本地 API（${getServerBase() || "同源 /house-api"}）：确认 API 在跑、没被重启；改完 .env 要重启 API`;
+  }
   return text || fallback;
 }
 

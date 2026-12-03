@@ -15,4 +15,5 @@ export * from "./scoring/jifen";
 export * from "./content/checks";
 export * from "./content/newhouse";
 export * from "./content/newhouseDetail";
+export * from "./content/appliances";
 export * as schema from "./schema";

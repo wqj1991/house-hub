@@ -28,6 +28,7 @@ const NAV_TO_SCREEN: Record<string, string> = {
   // 房子两端共用同一份本机档案：桌面四段排版，手机单列堆叠
   house: "hs",
   renovation: "zx",
+  appliance: "jd",
   flow: "fl",
   money: "my",
   compare: "cm",
@@ -46,6 +47,7 @@ function initialScreen(): string {
 const SCREEN_TO_NAV: Record<string, string> = {
   hs: "house",
   zx: "renovation",
+  jd: "appliance",
   fl: "flow",
   my: "money",
   cm: "compare",

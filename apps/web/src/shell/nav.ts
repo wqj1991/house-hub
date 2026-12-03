@@ -1,4 +1,4 @@
-export type DesktopView = "house" | "renovation" | "flow" | "commute" | "components" | "profile" | "think";
+export type DesktopView = "house" | "renovation" | "appliance" | "flow" | "commute" | "components" | "profile" | "think";
 
 export interface DesktopNavItem {
   /** 导轨项自身的 key，同时用于高亮判断 */
@@ -10,13 +10,15 @@ export interface DesktopNavItem {
   badge?: string;
 }
 
-/** 左侧导轨 7 项：短链项（待选/算钱/品质/对比）统一落到通勤工作台，与 v1 行为一致；
+/** 左侧导轨：短链项（待选/算钱/品质/对比）统一落到通勤工作台，与 v1 行为一致；
  *  通勤档案收在「我的」里，不再单列「通勤选房」菜单。 */
 export const DESKTOP_NAV: DesktopNavItem[] = [
   // 房子已买定，选房入口收起：先看自己这套（房子 / 小区 / 通勤 / 周边），再看流程和算钱
   { key: "house", view: "house", icon: "🏠", label: "我的房子", badge: "已买" },
   // 房子定了就该盯工地：精装房按房间记软装进度 + 花费，本机记录
   { key: "renovation", view: "renovation", icon: "🔨", label: "装修", badge: "10区域" },
+  // 装修要买家电：先看每类该比什么参数，再让 AI 按需求排名 / 按品牌补参数
+  { key: "appliance", view: "appliance", icon: "🔌", label: "家电选购", badge: "13类" },
   // 流程是「怎么做」：9 步操作手册 + 可打钩清单
   { key: "flow", view: "flow", icon: "🧭", label: "购房流程", badge: "9步" },
   { key: "shortlist", view: "commute", icon: "⭐", label: "待选池", badge: "3" },
@@ -32,6 +34,7 @@ export const DESKTOP_NAV: DesktopNavItem[] = [
 export const VIEW_TITLE: Record<DesktopView, string> = {
   house: "我的房子 · 房子 / 小区 / 通勤 / 周边",
   renovation: "装修 · 按区域记进度、花费、备注",
+  appliance: "家电选购 · 分类参数速查 + AI 推荐与补参数",
   flow: "购房流程 · 北京新房 9 步操作手册（含夫妻共同署名）",
   commute: "通勤选房工作台",
   components: "交互组件库规范 · 液态玻璃全景",
@@ -46,12 +49,13 @@ export interface MobileTabItem {
   screen: string;
 }
 
-/** 底部 tab 6 项：房子与桌面同一入口（我的房子），装修进度占原来「概览」的位置；
+/** 底部 tab：房子与桌面同一入口（我的房子），装修进度占原来「概览」的位置；
  *  最后一格是「思考」——决策台账，装修/流程里定下来的事都归到那儿。 */
 export const MOBILE_TABS: MobileTabItem[] = [
   { key: "hs", label: "房子", screen: "hs" },
   { key: "fl", label: "流程", screen: "fl" },
   { key: "zx", label: "装修", screen: "zx" },
+  { key: "jd", label: "家电", screen: "jd" },
   { key: "my", label: "算钱", screen: "my" },
   { key: "me", label: "我的", screen: "me" },
   { key: "tk", label: "思考", screen: "tk" },

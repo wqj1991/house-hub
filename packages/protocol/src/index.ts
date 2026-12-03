@@ -53,6 +53,12 @@ export const ApiRoutes = {
   income: "/income",
   /** 玄关设计需求书：整份规格单行存服务端，保存时整份覆盖 */
   foyerDesign: "/foyer-design",
+  /** 家电选购 · 待选清单：按品类存的候选机型 + AI 补的参数表，整份读写 */
+  appliancePicks: "/appliance/picks",
+  /** 家电选购 · AI 推荐排名：需求 → 3–5 个方案，服务端调模型 */
+  applianceAdvice: "/ai/appliance/advice",
+  /** 家电选购 · AI 补参数：品牌/型号 → 完整参数表 */
+  applianceParameters: "/ai/appliance/parameters",
   incomeMembers: "/income/members",
   incomeMember: "/income/members/:uid",
   incomeSettings: "/income/settings",

@@ -9,6 +9,7 @@ import {
   House,
   LayoutDashboard,
   ListChecks,
+  Plug,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   gd: BookOpenText,
   fl: ListChecks,
   zx: Hammer,
+  jd: Plug,
   my: Calculator,
   cp: Blocks,
   me: UserRound,
