@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useDialogLock } from "@/lib/dialogLock";
 import { CardHead, hintStyle } from "@/components/DocCard";
 import {
   APPLIANCE_CATEGORIES,
@@ -32,7 +34,7 @@ import { showToast } from "@/lib/toast";
 type TabKey = "picks" | "compare" | "advice" | "guide";
 
 const TABS: Array<{ key: TabKey; label: string; hint: string }> = [
-  { key: "picks", label: "待选", hint: "点开看参数" },
+  { key: "picks", label: "待选", hint: "点开看详情" },
   { key: "compare", label: "对比", hint: "选 2 件以上" },
   { key: "advice", label: "AI 推荐", hint: "给型号，可加待选" },
   { key: "guide", label: "指南", hint: "该比什么" },
@@ -246,40 +248,6 @@ function SheetView({ sheet, mobile, dense }: { sheet: ApplianceParameterSheet; m
           </div>
         </div>
       ))}
-
-      {sheet.missing.length ? (
-        <div className="card-inset" style={{ padding: "10px 12px", borderRadius: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--accent-amber)" }}>还要你核对</div>
-          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-            {sheet.missing.map((item) => (
-              <li key={item} style={{ fontSize: 12, lineHeight: 1.6, color: "var(--text-sub)" }}>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {sheet.prep.length ? (
-        <div className="card-inset" style={{ padding: "10px 12px", borderRadius: 12 }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--accent-emerald)" }}>安装前要留</div>
-          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-            {sheet.prep.map((item) => (
-              <li key={item} style={{ fontSize: 12, lineHeight: 1.6, color: "var(--text-sub)" }}>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      {sheet.cautions.length ? (
-        <div style={{ fontSize: 11.5, lineHeight: 1.7, color: "var(--accent-amber)" }}>
-          {sheet.cautions.map((item) => (
-            <div key={item}>⚠ {item}</div>
-          ))}
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -305,40 +273,16 @@ function PickRow({
   mobile,
   selected,
   onToggleSelect,
+  onOpen,
   onRemove,
-  onUpdate,
 }: {
   pick: AppliancePick;
   mobile: boolean;
   selected: boolean;
   onToggleSelect: () => void;
+  onOpen: () => void;
   onRemove: () => void;
-  onUpdate: (patch: Partial<AppliancePick>) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [filling, setFilling] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const fill = async () => {
-    if (filling) return;
-    setFilling(true);
-    setError(null);
-    try {
-      const sheet = await requestApplianceParameters({
-        categoryId: pick.categoryId,
-        brand: pick.brand || pick.name,
-        model: pick.name,
-        extra: pick.note || undefined,
-      });
-      onUpdate({ sheet });
-      setOpen(true);
-    } catch (err) {
-      setError(humanError(err, "AI 没补出参数，稍后再试"));
-    } finally {
-      setFilling(false);
-    }
-  };
-
   return (
     <div
       className="card-inset"
@@ -350,14 +294,19 @@ function PickRow({
         gap: 8,
         borderColor: selected ? "color-mix(in srgb, var(--accent-cyan) 55%, transparent)" : undefined,
         background: selected ? "color-mix(in srgb, var(--accent-cyan) 6%, var(--card-inset-bg))" : undefined,
+        cursor: "pointer",
       }}
+      onClick={onOpen}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 9 }}>
         <button
           type="button"
           aria-pressed={selected}
           aria-label={selected ? "取消对比" : "加入对比"}
-          onClick={onToggleSelect}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleSelect();
+          }}
           style={{
             flex: "0 0 auto",
             width: 20,
@@ -378,19 +327,10 @@ function PickRow({
           {selected ? "✓" : ""}
         </button>
 
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
+        <div
           style={{
             flex: 1,
             minWidth: 0,
-            border: 0,
-            background: "transparent",
-            padding: 0,
-            textAlign: "left",
-            cursor: "pointer",
-            fontFamily: "inherit",
-            color: "inherit",
             display: "flex",
             flexDirection: "column",
             gap: 4,
@@ -413,17 +353,34 @@ function PickRow({
               </span>
             )}
           </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", fontSize: 11.5, color: "var(--text-sub)" }}>
-            {pick.brand ? <span>{pick.brand}</span> : null}
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 11.5, color: "var(--text-sub)" }}>
+            {pick.brand ? (
+              <span>
+                品牌 <b style={{ color: "var(--text-main)" }}>{pick.brand}</b>
+              </span>
+            ) : null}
+            {pick.series ? (
+              <span>
+                系列 <b style={{ color: "var(--text-main)" }}>{pick.series}</b>
+              </span>
+            ) : null}
+            {pick.model ? (
+              <span>
+                型号 <b style={{ color: "var(--text-main)" }}>{pick.model}</b>
+              </span>
+            ) : null}
             {pick.price ? <span style={{ color: "var(--accent-cyan)", fontWeight: 700 }}>{pick.price}</span> : null}
-            <span style={{ color: "var(--text-dim)" }}>{open ? "收起参数" : "点开看参数"}</span>
+            <span style={{ color: "var(--text-dim)" }}>点开看详情 ›</span>
           </div>
           {pick.note ? <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.55 }}>{pick.note}</div> : null}
-        </button>
+        </div>
 
         <button
           type="button"
-          onClick={onRemove}
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
           aria-label="从待选移除"
           style={{
             flex: "0 0 auto",
@@ -440,58 +397,190 @@ function PickRow({
           移除
         </button>
       </div>
+    </div>
+  );
+}
 
-      {open ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {pick.sheet ? (
-            <SheetView sheet={pick.sheet} mobile={mobile} />
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
-                还没有参数表。可以让 AI 按「{pick.brand || pick.name} · {pick.name}」补一份，再逐项核对。
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  type="button"
-                  className="g-btn g-btn-primary"
-                  onClick={fill}
-                  disabled={filling}
-                  style={{ padding: "6px 14px", fontSize: 12, cursor: filling ? "not-allowed" : "pointer", opacity: filling ? 0.6 : 1 }}
-                >
-                  {filling ? "AI 正在补…" : "补全参数"}
-                </button>
-              </div>
-            </div>
-          )}
-          {error ? <ErrorNote text={error} /> : null}
-          {pick.sheet ? (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="g-btn"
-                onClick={() => {
-                  void navigator.clipboard
-                    .writeText(sheetToText(pick.sheet as ApplianceParameterSheet))
-                    .then(() => showToast("已复制参数表"))
-                    .catch(() => showToast("复制失败", "浏览器没给剪贴板权限"));
-                }}
-                style={{ padding: "5px 12px", fontSize: 11.5 }}
-              >
-                复制参数
-              </button>
-              <button
-                type="button"
-                className="g-btn"
-                onClick={fill}
-                disabled={filling}
-                style={{ padding: "5px 12px", fontSize: 11.5, opacity: filling ? 0.6 : 1 }}
-              >
-                {filling ? "重新补…" : "让 AI 重新补"}
-              </button>
-            </div>
-          ) : null}
+function PickDetailPage({
+  pick,
+  mobile,
+  selected,
+  onBack,
+  onToggleSelect,
+  onRemove,
+  onUpdate,
+}: {
+  pick: AppliancePick;
+  mobile: boolean;
+  selected: boolean;
+  onBack: () => void;
+  onToggleSelect: () => void;
+  onRemove: () => void;
+  onUpdate: (patch: Partial<AppliancePick>) => void;
+}) {
+  const [filling, setFilling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [priceDraft, setPriceDraft] = useState(pick.price);
+  useEffect(() => setPriceDraft(pick.price), [pick.price]);
+  const commitPrice = () => {
+    const next = priceDraft.trim();
+    if (next !== pick.price) onUpdate({ price: next });
+  };
+
+  const fill = async () => {
+    if (filling) return;
+    setFilling(true);
+    setError(null);
+    try {
+      const sheet = await requestApplianceParameters({
+        categoryId: pick.categoryId,
+        query: [pick.brand, pick.series, pick.model].filter(Boolean).join(" ") || pick.name,
+        extra: pick.note || undefined,
+      });
+      onUpdate({ sheet });
+    } catch (err) {
+      setError(humanError(err, "AI 没补出参数，稍后再试"));
+    } finally {
+      setFilling(false);
+    }
+  };
+
+  const facts = [
+    { label: "名称", value: pick.name || "未标注", accent: false },
+    { label: "品牌", value: pick.brand || "未标注", accent: false },
+    { label: "系列", value: pick.series || "未标注", accent: false },
+    { label: "型号", value: pick.model || "未标注", accent: false },
+  ];
+  const cardStyle = {
+    borderRadius: 14,
+    padding: mobile ? "12px 13px" : "14px 16px",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: 8,
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: mobile ? 12 : 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {mobile ? (
+          <button
+            type="button"
+            className="m-nav-circle-btn"
+            onClick={onBack}
+            title="返回待选"
+            style={{ fontSize: 18, fontWeight: 700, lineHeight: 1, flex: "0 0 auto" }}
+          >
+            ‹
+          </button>
+        ) : (
+          <button type="button" className="g-btn" onClick={onBack} style={{ padding: "6px 12px", fontSize: 13, flexShrink: 0 }}>
+            ‹ 返回待选
+          </button>
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: mobile ? 15.5 : 17, fontWeight: 800, lineHeight: 1.35 }}>{pick.name}</div>
+          <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--text-dim)" }}>
+            {pick.source === "ai" ? "AI 推荐加入" : "手动加入"} · {pick.sheet ? `${pick.sheet.params.length} 项参数` : "还没补参数"}
+          </div>
         </div>
-      ) : null}
+        <button
+          type="button"
+          className={selected ? "g-btn g-btn-primary" : "g-btn"}
+          onClick={onToggleSelect}
+          style={{ padding: "6px 12px", fontSize: 12, flex: "0 0 auto" }}
+        >
+          {selected ? "已在对比" : "加入对比"}
+        </button>
+      </div>
+
+      <div className="card-inset" style={cardStyle}>
+        <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>基本信息</div>
+        {facts.map((fact) => (
+          <div key={fact.label} style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 12.5, lineHeight: 1.6 }}>
+            <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>{fact.label}</span>
+            <span style={{ flex: 1, minWidth: 0, fontWeight: 700, color: fact.accent ? "var(--accent-cyan)" : "var(--text-main)" }}>
+              {fact.value}
+            </span>
+          </div>
+        ))}
+        <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12.5, lineHeight: 1.6 }}>
+          <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>售价</span>
+          <input
+            value={priceDraft}
+            onChange={(event) => setPriceDraft(event.target.value)}
+            onBlur={commitPrice}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") {
+                setPriceDraft(pick.price);
+                event.currentTarget.blur();
+              }
+            }}
+            placeholder="点这里自己填，如 4599 元 / 国补后 3999"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              font: "inherit",
+              fontWeight: 700,
+              color: "var(--accent-cyan)",
+              background: "transparent",
+              border: "none",
+              borderBottom: "1px dashed rgba(14,165,233,0.45)",
+              outline: "none",
+              padding: "2px 0",
+            }}
+          />
+        </div>
+        {pick.note ? (
+          <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>{pick.note}</div>
+        ) : null}
+      </div>
+
+      <div className="card-inset" style={cardStyle}>
+        {pick.sheet ? (
+          <SheetView sheet={pick.sheet} mobile={mobile} />
+        ) : (
+          <>
+            <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>参数表</div>
+            <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
+              还没有参数表。可以让 AI 按「{pick.brand || pick.name} · {pick.model || pick.name}」补一份，再逐项核对。
+            </div>
+          </>
+        )}
+      </div>
+
+      {error ? <ErrorNote text={error} /> : null}
+
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <button
+          type="button"
+          className="g-btn g-btn-primary"
+          onClick={fill}
+          disabled={filling}
+          style={{ padding: "6px 14px", fontSize: 12, cursor: filling ? "not-allowed" : "pointer", opacity: filling ? 0.6 : 1 }}
+        >
+          {filling ? "AI 正在补…" : pick.sheet ? "让 AI 重新补" : "AI 补全参数"}
+        </button>
+        {pick.sheet ? (
+          <button
+            type="button"
+            className="g-btn"
+            onClick={() => {
+              void navigator.clipboard
+                .writeText(sheetToText(pick.sheet as ApplianceParameterSheet))
+                .then(() => showToast("已复制参数表"))
+                .catch(() => showToast("复制失败", "浏览器没给剪贴板权限"));
+            }}
+            style={{ padding: "6px 14px", fontSize: 12 }}
+          >
+            复制参数
+          </button>
+        ) : null}
+        <button type="button" className="g-btn" onClick={onRemove} style={{ padding: "6px 14px", fontSize: 12, marginLeft: "auto" }}>
+          从待选移除
+        </button>
+      </div>
+      <div style={{ fontSize: 11, color: "var(--text-dim)" }}>参数以商品页 / 铭牌为准，安装尺寸最好现场量。</div>
     </div>
   );
 }
@@ -499,58 +588,58 @@ function PickRow({
 function AddPickForm({
   category,
   mobile,
+  modal = false,
   onSave,
   onCancel,
 }: {
   category: ApplianceCategory;
   mobile: boolean;
+  modal?: boolean;
   onSave: (pick: AppliancePick) => void;
   onCancel: () => void;
 }) {
-  const [brand, setBrand] = useState("");
-  const [model, setModel] = useState("");
+  const [query, setQuery] = useState("");
   const [price, setPrice] = useState("");
   const [note, setNote] = useState("");
   const [sheet, setSheet] = useState<ApplianceParameterSheet | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const displayName = model.trim() || (sheet ? sheet.title : "") || brand.trim();
+  const identity = sheet ? sheet.identity : null;
+  const displayName = identity && identity.name ? identity.name : query.trim();
 
   const fill = async () => {
     if (loading) return;
-    if (!brand.trim() && !model.trim()) {
-      setError("先填品牌或型号，AI 才知道要补哪台。");
+    const text = query.trim();
+    if (!text) {
+      setError("写一句就行：品牌、系列或型号，比如「海尔山茶花 BCD-501WGHFD14S8U1」。");
       return;
     }
     setLoading(true);
     setError(null);
     try {
-      const result = await requestApplianceParameters({
-        categoryId: category.id,
-        brand: brand.trim() || model.trim(),
-        model: model.trim() || undefined,
-        extra: note.trim() || undefined,
-      });
+      const result = await requestApplianceParameters({ categoryId: category.id, query: text });
       setSheet(result);
     } catch (err) {
-      setError(humanError(err, "AI 没补出参数，稍后再试"));
+      setError(humanError(err, "AI 没查出来，换个说法再试"));
     } finally {
       setLoading(false);
     }
   };
 
   const save = () => {
-    const name = displayName.trim();
+    const name = (displayName || (sheet ? sheet.title : "")).trim();
     if (!name) {
-      setError("至少填一个型号或名称，列表里要能认出是哪台。");
+      setError("先让 AI 查一下，或者至少写个型号，列表里要能认出是哪台。");
       return;
     }
     onSave({
       id: crypto.randomUUID(),
       categoryId: category.id,
       name,
-      brand: brand.trim(),
+      brand: identity ? identity.brand : "",
+      series: identity ? identity.series : "",
+      model: identity ? identity.model : "",
       price: price.trim(),
       note: note.trim(),
       source: "manual",
@@ -560,31 +649,62 @@ function AddPickForm({
   };
 
   return (
-    <div className="glass m-card" style={{ padding: mobile ? 14 : 16, borderRadius: 16, display: "flex", flexDirection: "column", gap: 11 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-        <div style={{ fontSize: 13.5, fontWeight: 800 }}>
-          {category.icon} 新增{category.name}
+    <div
+      className={modal ? undefined : "glass m-card"}
+      style={{
+        padding: modal ? 0 : mobile ? 14 : 16,
+        borderRadius: modal ? 0 : 16,
+        display: "flex",
+        flexDirection: "column",
+        gap: 11,
+      }}
+    >
+      {modal ? null : (
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800 }}>
+            {category.icon} 新增{category.name}
+          </div>
+          <button
+            type="button"
+            onClick={onCancel}
+            style={{ border: 0, background: "transparent", color: "var(--text-dim)", fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}
+          >
+            取消
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onCancel}
-          style={{ border: 0, background: "transparent", color: "var(--text-dim)", fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}
-        >
-          取消
-        </button>
-      </div>
+      )}
+
+      <Field label="说一句就行" hint="品牌、系列、型号都行，剩下交给 AI 查：如「海尔山茶花 BCD-501WGHFD14S8U1」。">
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              void fill();
+            }
+          }}
+          placeholder="如 美的熊墩墩 508 冰箱"
+          style={inputStyle}
+        />
+      </Field>
+
+      {identity ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 11.5, color: "var(--text-dim)" }}>
+          <div style={{ color: "var(--text-main)", fontWeight: 800, fontSize: 12.5 }}>{identity.name || "（AI 没给名称）"}</div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <span>品牌 <b style={{ color: "var(--text-main)" }}>{identity.brand || "—"}</b></span>
+            <span>系列 <b style={{ color: "var(--text-main)" }}>{identity.series || "—"}</b></span>
+            <span>型号 <b style={{ color: "var(--text-main)" }}>{identity.model || "—"}</b></span>
+          </div>
+        </div>
+      ) : null}
 
       <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-        <Field label="品牌" hint="例如 海尔 / 美的 / 西门子 / 小米 / 方太。">
-          <input value={brand} onChange={(event) => setBrand(event.target.value)} placeholder="输入品牌" style={inputStyle} />
-        </Field>
-        <Field label="型号 / 系列名" hint="列表里显示的就是它；有完整型号（含后缀）最好。">
-          <input value={model} onChange={(event) => setModel(event.target.value)} placeholder="如 BCD-501WGHFD14S8U1" style={inputStyle} />
-        </Field>
-        <Field label="到手价" hint="写文本更灵活：4599 元 / 国补后 3999。">
+        <Field label="到手价（可留空）" hint="写文本更灵活：4599 元 / 国补后 3999。">
           <input value={price} onChange={(event) => setPrice(event.target.value)} placeholder="如 4599 元" style={inputStyle} />
         </Field>
-        <Field label="备注" hint="为什么留着它、哪家店、销售说的关键点。">
+        <Field label="备注（可留空）" hint="哪家店、销售说的关键点。">
           <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="如 苏宁线下，可拆门" style={inputStyle} />
         </Field>
       </div>
@@ -597,10 +717,10 @@ function AddPickForm({
           disabled={loading}
           style={{ padding: "7px 14px", fontSize: 12, opacity: loading ? 0.6 : 1 }}
         >
-          {loading ? "AI 正在补…" : sheet ? "重新补参数" : "AI 补参数"}
+          {loading ? "AI 正在查…" : sheet ? "重新让 AI 查" : "让 AI 查参数"}
         </button>
         <span style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.5 }}>
-          也可以先存下来，之后再补。
+          AI 会自己认名称、品牌、系列、型号，参数也一起补。
         </span>
         <div style={{ flex: 1 }} />
         <button type="button" className="g-btn g-btn-primary" onClick={save} style={{ padding: "7px 16px", fontSize: 12.5 }}>
@@ -612,12 +732,6 @@ function AddPickForm({
 
       {sheet ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12.5, fontWeight: 800 }}>{sheet.title}</span>
-            <ConfidenceTag value={sheet.confidence} />
-            <span style={{ fontSize: 11, color: "var(--text-dim)" }}>确认没问题再保存</span>
-          </div>
-          {sheet.overview ? <div style={{ ...hintStyle, fontSize: 12 }}>{sheet.overview}</div> : null}
           <SheetView sheet={sheet} mobile={mobile} dense />
         </div>
       ) : null}
@@ -631,9 +745,9 @@ function PicksPanel({
   picks,
   selectedIds,
   onToggleSelect,
+  onOpen,
   onAdd,
   onRemove,
-  onUpdate,
   onGoCompare,
 }: {
   category: ApplianceCategory;
@@ -641,9 +755,9 @@ function PicksPanel({
   picks: AppliancePick[];
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
+  onOpen: (id: string) => void;
   onAdd: (pick: AppliancePick) => void;
   onRemove: (id: string) => void;
-  onUpdate: (id: string, patch: Partial<AppliancePick>) => void;
   onGoCompare: () => void;
 }) {
   const [adding, setAdding] = useState(false);
@@ -658,24 +772,27 @@ function PicksPanel({
         <button
           type="button"
           className="g-btn g-btn-primary"
-          onClick={() => setAdding((prev) => !prev)}
+          onClick={() => setAdding(true)}
           style={{ padding: "6px 14px", fontSize: 12 }}
         >
-          {adding ? "收起" : `＋ 新增${category.name}`}
+          ＋ 新增{category.name}
         </button>
       </div>
 
       {adding ? (
-        <AddPickForm
-          category={category}
-          mobile={mobile}
-          onCancel={() => setAdding(false)}
-          onSave={(pick) => {
-            onAdd(pick);
-            setAdding(false);
-            showToast(`已加入待选：${pick.name}`);
-          }}
-        />
+        <AdviceDialog kicker={`${category.icon} 新增${category.name}`} onClose={() => setAdding(false)}>
+          <AddPickForm
+            category={category}
+            mobile={mobile}
+            modal
+            onCancel={() => setAdding(false)}
+            onSave={(pick) => {
+              onAdd(pick);
+              setAdding(false);
+              showToast(`已加入待选：${pick.name}`);
+            }}
+          />
+        </AdviceDialog>
       ) : null}
 
       {picks.length ? (
@@ -687,8 +804,8 @@ function PicksPanel({
               mobile={mobile}
               selected={selectedIds.includes(pick.id)}
               onToggleSelect={() => onToggleSelect(pick.id)}
+              onOpen={() => onOpen(pick.id)}
               onRemove={() => onRemove(pick.id)}
-              onUpdate={(patch) => onUpdate(pick.id, patch)}
             />
           ))}
         </div>
@@ -981,10 +1098,52 @@ function GuidePanel({ category, mobile }: { category: ApplianceCategory; mobile:
  * AI 推荐
  * ------------------------------------------------------------------ */
 
-/** AI 卡片加进待选时用的名字：优先「品牌 + 完整型号」，没有型号才退回 AI 给的名字。 */
+/** AI 卡片上的名字：优先用 AI 给的产品名，没有就用「品牌 + 完整型号」。 */
 function advicePickName(item: ApplianceAdviceItem): string {
-  const composed = [item.brand, item.model].filter(Boolean).join(" ").trim();
-  return composed || item.name;
+  return item.name || [item.brand, item.series, item.model].filter(Boolean).join(" ").trim();
+}
+
+/** AI 推荐 → 待选条目：名称 / 品牌 / 型号分开存，待选和详情都能分三行显示。 */
+function adviceToPick(categoryId: string, item: ApplianceAdviceItem): AppliancePick {
+  const sheet: ApplianceParameterSheet = {
+    title: advicePickName(item),
+    overview: item.bestFor,
+    identity: {
+      name: advicePickName(item),
+      brand: item.brand,
+      series: item.series,
+      model: item.model,
+    },
+    params: [
+      ...(item.series ? [{ group: "AI 推荐要点", name: "系列", value: item.series, note: "" }] : []),
+      ...item.keyParams.map((param) => ({ group: "AI 推荐要点", name: param.name, value: param.value, note: "" })),
+    ],
+    missing: [],
+    prep: [],
+    cautions: item.cautions,
+    confidence: item.confidence,
+  };
+  return {
+    id: crypto.randomUUID(),
+    categoryId,
+    name: advicePickName(item),
+    brand: item.brand,
+    series: item.series,
+    model: item.model,
+    price: item.priceRange,
+    note: item.bestFor || `AI 推荐 #${item.rank}，匹配分 ${item.score}`,
+    source: "ai",
+    sheet: sheet.params.length ? sheet : null,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+/** 这台机器是不是已经在待选里：按名称或型号认。 */
+function hasAdvicePick(picks: AppliancePick[], item: ApplianceAdviceItem): boolean {
+  const name = advicePickName(item);
+  return picks.some(
+    (pick) => pick.name === name || (!!item.model && (pick.model === item.model || pick.name.includes(item.model))),
+  );
 }
 
 function RankCard({
@@ -992,11 +1151,13 @@ function RankCard({
   mobile,
   added,
   onAdd,
+  onOpen,
 }: {
   item: ApplianceAdviceItem;
   mobile: boolean;
   added: boolean;
   onAdd: () => void;
+  onOpen: () => void;
 }) {
   const first = item.rank === 1;
   return (
@@ -1010,7 +1171,9 @@ function RankCard({
         gap: 9,
         borderColor: first ? "color-mix(in srgb, var(--accent-cyan) 50%, transparent)" : undefined,
         background: first ? "color-mix(in srgb, var(--accent-cyan) 7%, var(--card-inset-bg))" : undefined,
+        cursor: "pointer",
       }}
+      onClick={onOpen}
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
         <span
@@ -1032,12 +1195,23 @@ function RankCard({
         </span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: mobile ? 14.5 : 15.5, fontWeight: 800, lineHeight: 1.4 }}>{item.name}</div>
-          {item.model && !item.name.includes(item.model) ? (
-            <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--text-sub)" }}>
-              型号 <b style={{ color: "var(--text-main)" }}>{item.model}</b>
-              {item.brand ? ` · ${item.brand}` : ""}
-            </div>
-          ) : null}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "2px 12px", marginTop: 3, fontSize: 11.5, color: "var(--text-sub)" }}>
+            {item.brand ? (
+              <span>
+                品牌 <b style={{ color: "var(--text-main)" }}>{item.brand}</b>
+              </span>
+            ) : null}
+            {item.series ? (
+              <span>
+                系列 <b style={{ color: "var(--text-main)" }}>{item.series}</b>
+              </span>
+            ) : null}
+            {item.model ? (
+              <span>
+                型号 <b style={{ color: "var(--text-main)" }}>{item.model}</b>
+              </span>
+            ) : null}
+          </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4, alignItems: "center" }}>
             {item.type ? <span style={{ fontSize: 11.5, color: "var(--text-sub)" }}>{item.type}</span> : null}
             <span style={{ fontSize: 11.5, color: "var(--accent-cyan)", fontWeight: 700 }}>{item.priceRange}</span>
@@ -1096,16 +1270,173 @@ function RankCard({
         </div>
       ) : null}
 
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>点开看详情 ›</span>
         <button
           type="button"
           className={added ? "g-btn" : "g-btn g-btn-primary"}
-          onClick={onAdd}
+          onClick={(event) => {
+            event.stopPropagation();
+            onAdd();
+          }}
           disabled={added}
           style={{ padding: "6px 14px", fontSize: 12, cursor: added ? "default" : "pointer", opacity: added ? 0.55 : 1 }}
         >
           {added ? "已在待选" : "＋ 加入待选"}
         </button>
+      </div>
+    </div>
+  );
+}
+
+/** AI 推荐详情页：整屏替换列表，版式照「我的」里的详情页（返回钮 + 玻璃卡分区）。 */
+function AdviceDetailPage({
+  item,
+  mobile,
+  added,
+  onBack,
+  onAdd,
+}: {
+  item: ApplianceAdviceItem;
+  mobile: boolean;
+  added: boolean;
+  onBack: () => void;
+  onAdd: () => void;
+}) {
+  const facts = [
+    { label: "名称", value: item.name || "未标注", accent: false },
+    { label: "品牌", value: item.brand || "未标注", accent: false },
+    { label: "系列", value: item.series || "未标注", accent: false },
+    { label: "型号", value: item.model || "未标注", accent: false },
+    { label: "类型", value: item.type || "未标注", accent: false },
+    { label: "价格", value: item.priceRange || "以实际售价为准", accent: true },
+  ];
+  const cardStyle = {
+    borderRadius: 14,
+    padding: mobile ? "12px 13px" : "14px 16px",
+    display: "flex",
+    flexDirection: "column" as const,
+    gap: 8,
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: mobile ? 12 : 14 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {mobile ? (
+          <button
+            type="button"
+            className="m-nav-circle-btn"
+            onClick={onBack}
+            title="返回 AI 推荐"
+            style={{ fontSize: 18, fontWeight: 700, lineHeight: 1, flex: "0 0 auto" }}
+          >
+            ‹
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="g-btn"
+            onClick={onBack}
+            style={{ padding: "6px 12px", fontSize: 13, flexShrink: 0 }}
+          >
+            ‹ 返回 AI 推荐
+          </button>
+        )}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: mobile ? 15.5 : 17, fontWeight: 800, lineHeight: 1.35 }}>{item.name}</div>
+          <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--text-dim)" }}>
+            AI 推荐第 {item.rank} 位 · 匹配分 {item.score}
+          </div>
+        </div>
+        <ConfidenceTag value={item.confidence} />
+      </div>
+
+      <div className="card-inset" style={cardStyle}>
+        <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>基本信息</div>
+        {facts.map((fact) => (
+          <div key={fact.label} style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 12.5, lineHeight: 1.6 }}>
+            <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>{fact.label}</span>
+            <span
+              style={{
+                flex: 1,
+                minWidth: 0,
+                fontWeight: 700,
+                color: fact.accent ? "var(--accent-cyan)" : "var(--text-main)",
+                wordBreak: "break-word",
+              }}
+            >
+              {fact.value}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      {item.bestFor ? (
+        <div className="card-inset" style={cardStyle}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>适合谁</div>
+          <div style={{ fontSize: 12.5, lineHeight: 1.7, fontWeight: 600 }}>{item.bestFor}</div>
+        </div>
+      ) : null}
+
+      {item.reasons.length ? (
+        <div className="card-inset" style={cardStyle}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>为什么推荐</div>
+          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 5 }}>
+            {item.reasons.map((reason) => (
+              <li key={reason} style={{ fontSize: 12.5, lineHeight: 1.7, color: "var(--text-sub)" }}>
+                {reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {item.keyParams.length ? (
+        <div className="card-inset" style={cardStyle}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>关键参数</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {item.keyParams.map((param) => (
+              <span
+                key={`${param.name}-${param.value}`}
+                style={{
+                  fontSize: 11.5,
+                  padding: "4px 9px",
+                  borderRadius: 8,
+                  background: "color-mix(in srgb, var(--text-main) 6%, transparent)",
+                  color: "var(--text-sub)",
+                  lineHeight: 1.5,
+                }}
+              >
+                <b style={{ color: "var(--text-main)" }}>{param.name}</b> · {param.value}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {item.cautions.length ? (
+        <div className="card-inset" style={cardStyle}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--accent-amber)" }}>下单前注意</div>
+          {item.cautions.map((caution) => (
+            <div key={caution} style={{ fontSize: 12, lineHeight: 1.65, color: "var(--accent-amber)" }}>
+              ⚠ {caution}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <button
+          type="button"
+          className={added ? "g-btn" : "g-btn g-btn-primary"}
+          onClick={onAdd}
+          disabled={added}
+          style={{ padding: "7px 16px", fontSize: 12.5, cursor: added ? "default" : "pointer", opacity: added ? 0.55 : 1 }}
+        >
+          {added ? "已在待选" : "＋ 加入待选"}
+        </button>
+        <div style={{ flex: 1 }} />
+        <span style={{ fontSize: 11, color: "var(--text-dim)" }}>参数以商品页 / 铭牌为准</span>
       </div>
     </div>
   );
@@ -1130,9 +1461,11 @@ function AdvicePanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<ApplianceAdvice | null>(null);
+  const [detail, setDetail] = useState<ApplianceAdviceItem | null>(null);
 
   useEffect(() => {
     setData(null);
+    setDetail(null);
     setError(null);
   }, [category.id]);
 
@@ -1189,28 +1522,8 @@ function AdvicePanel({
   };
 
   const addFromAdvice = (item: ApplianceAdviceItem) => {
-    const name = advicePickName(item);
-    const sheet: ApplianceParameterSheet = {
-      title: name,
-      overview: item.bestFor,
-      params: item.keyParams.map((param) => ({ group: "AI 推荐要点", name: param.name, value: param.value, note: "" })),
-      missing: [],
-      prep: [],
-      cautions: item.cautions,
-      confidence: item.confidence,
-    };
-    onAdd({
-      id: crypto.randomUUID(),
-      categoryId: category.id,
-      name,
-      brand: item.brand,
-      price: item.priceRange,
-      note: item.bestFor || `AI 推荐 #${item.rank}，匹配分 ${item.score}`,
-      source: "ai",
-      sheet: sheet.params.length ? sheet : null,
-      createdAt: new Date().toISOString(),
-    });
-    showToast(`已加入待选：${name}`);
+    onAdd(adviceToPick(category.id, item));
+    showToast(`已加入待选：${advicePickName(item)}`);
   };
 
   return (
@@ -1265,8 +1578,19 @@ function AdvicePanel({
       </div>
 
       {data ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div className="glass m-card" style={{ padding: 18, borderRadius: 18, display: "flex", flexDirection: "column", gap: 10 }}>
+        <AdviceDialog onClose={() => setData(null)}>
+        {detail ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
+            <AdviceDetailPage
+              item={detail}
+              mobile={mobile}
+              added={hasAdvicePick(picks, detail)}
+              onBack={() => setDetail(null)}
+              onAdd={() => addFromAdvice(detail)}
+            />
+          </div>
+        ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
               <div>
                 <div style={{ fontSize: 15, fontWeight: 800 }}>{data.title}</div>
@@ -1282,11 +1606,9 @@ function AdvicePanel({
                   key={`${item.rank}-${advicePickName(item)}`}
                   item={item}
                   mobile={mobile}
-                  added={picks.some(
-                    (pick) =>
-                      pick.name === advicePickName(item) || (!!item.model && pick.name.includes(item.model)),
-                  )}
+                  added={hasAdvicePick(picks, item)}
                   onAdd={() => addFromAdvice(item)}
+                  onOpen={() => setDetail(item)}
                 />
               ))}
             </div>
@@ -1315,10 +1637,45 @@ function AdvicePanel({
               </div>
             ) : null}
             <div style={{ fontSize: 10.5, color: "var(--text-dim)", lineHeight: 1.55 }}>{data.disclaimer}</div>
-          </div>
         </div>
+        )}
+        </AdviceDialog>
       ) : null}
     </div>
+  );
+}
+
+/** 通用弹层：AI 推荐结果 / 新增待选共用，关掉就回页面。 */
+function AdviceDialog({
+  kicker = "AI 推荐结果",
+  onClose,
+  children,
+}: {
+  kicker?: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  useDialogLock(true, onClose);
+
+  return createPortal(
+    <div className="flow-dialog-mask" role="presentation" onClick={onClose}>
+      <div
+        className="flow-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={kicker}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="flow-dialog-head">
+          <div className="flow-dialog-kicker">{kicker}</div>
+          <button type="button" className="flow-dialog-close" onClick={onClose} aria-label="关闭">
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -1330,6 +1687,7 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
   const mobile = variant === "mobile";
   const [categoryId, setCategoryId] = useState(APPLIANCE_CATEGORIES[0]?.id ?? "fridge");
   const [tab, setTab] = useState<TabKey>("picks");
+  const [pickDetailId, setPickDetailId] = useState<string | null>(null);
   const [picks, setPicks] = useState<AppliancePick[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -1398,7 +1756,43 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
   const switchCategory = (id: string) => {
     setCategoryId(id);
     setSelectedIds([]);
+    setPickDetailId(null);
   };
+
+  const pickDetail = pickDetailId ? (picks.find((entry) => entry.id === pickDetailId) ?? null) : null;
+
+  // 进/出详情页都回到顶部，不然停在列表滚动位置（移动端滚 .m-viewport，桌面端滚 window）
+  useEffect(() => {
+    if (mobile) {
+      document.querySelector<HTMLElement>(".m-viewport")?.scrollTo({ top: 0 });
+      return;
+    }
+    window.scrollTo({ top: 0 });
+  }, [mobile, pickDetailId]);
+
+  if (pickDetail) {
+    const pick = pickDetail;
+    return (
+      <div
+        className="glass m-card"
+        style={{ padding: mobile ? "14px 14px 16px" : "18px 22px 20px", borderRadius: 18, display: "flex", flexDirection: "column", gap: 12 }}
+      >
+        <PickDetailPage
+          pick={pick}
+          mobile={mobile}
+          selected={selectedIds.includes(pick.id)}
+          onBack={() => setPickDetailId(null)}
+          onToggleSelect={() => toggleSelect(pick.id)}
+          onRemove={() => {
+            removePick(pick.id);
+            setPickDetailId(null);
+            showToast("已从待选移除");
+          }}
+          onUpdate={(patch) => updatePick(pick.id, patch)}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="glass m-card" style={{ padding: mobile ? "14px 14px 16px" : "18px 22px 20px", borderRadius: 18, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -1419,9 +1813,9 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
           picks={categoryPicks}
           selectedIds={selectedIds}
           onToggleSelect={toggleSelect}
+          onOpen={setPickDetailId}
           onAdd={addPick}
           onRemove={removePick}
-          onUpdate={updatePick}
           onGoCompare={() => setTab("compare")}
         />
       ) : null}
@@ -1436,7 +1830,12 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
       ) : null}
 
       {tab === "advice" ? (
-        <AdvicePanel category={category} mobile={mobile} picks={categoryPicks} onAdd={addPick} />
+        <AdvicePanel
+          category={category}
+          mobile={mobile}
+          picks={categoryPicks}
+          onAdd={addPick}
+        />
       ) : null}
 
       {tab === "guide" ? <GuidePanel category={category} mobile={mobile} /> : null}

@@ -1043,6 +1043,8 @@ export interface ApplianceAdviceItem {
   /** 具体品牌与型号；AI 只给方向时为空的，UI 用 name 兜底。 */
   brand: string;
   model: string;
+  /** 系列名，如 山茶花、熊墩墩、大薄荷600max；AI 不确定时为空。 */
+  series: string;
   name: string;
   type: string;
   priceRange: string;
@@ -1068,7 +1070,9 @@ export interface ApplianceAdvice {
 /** AI 补参数的入参：品类 + 品牌，型号/补充说明可空。 */
 export interface ApplianceParameterInput {
   categoryId: string;
-  brand: string;
+  /** 用户原话：如「海尔山茶花 BCD-501WGHFD14S8U1」，品牌/型号都交给 AI 从里面认 */
+  query?: string;
+  brand?: string;
   model?: string;
   extra?: string;
 }
@@ -1080,9 +1084,18 @@ export interface ApplianceParameterRow {
   note: string;
 }
 
+export interface ApplianceIdentity {
+  name: string;
+  brand: string;
+  series: string;
+  model: string;
+}
+
 export interface ApplianceParameterSheet {
   title: string;
   overview: string;
+  /** AI 从一句话里认出来的名称/品牌/系列/型号 */
+  identity: ApplianceIdentity;
   params: ApplianceParameterRow[];
   missing: string[];
   prep: string[];
@@ -1104,9 +1117,18 @@ export const applianceParamRowSchema = z.object({
   note: z.string().default(""),
 });
 
+/** AI 从一句话里认出来的身份字段：新增待选时只要用户输一句话，剩下的都归 AI 填。 */
+export const applianceIdentitySchema = z.object({
+  name: z.string().default(""),
+  brand: z.string().default(""),
+  series: z.string().default(""),
+  model: z.string().default(""),
+});
+
 export const applianceSheetSchema = z.object({
   title: z.string().default(""),
   overview: z.string().default(""),
+  identity: applianceIdentitySchema.default({ name: "", brand: "", series: "", model: "" }),
   params: z.array(applianceParamRowSchema).default([]),
   missing: z.array(z.string()).default([]),
   prep: z.array(z.string()).default([]),
@@ -1118,9 +1140,13 @@ export const applianceSheetSchema = z.object({
 export const appliancePickSchema = z.object({
   id: z.string().min(1),
   categoryId: z.string().min(1),
-  /** 型号 / 系列名，列表里显示的就是它 */
+  /** 名称：列表里显示的产品名（如「海尔 501L 十字对开门冰箱」） */
   name: z.string().min(1),
   brand: z.string().default(""),
+  /** 系列名（如 山茶花 / 熊墩墩 / 大薄荷600max）；手填可以留空 */
+  series: z.string().default(""),
+  /** 完整型号（如 BCD-501WGHFD14S8U1）；手填时可以留空 */
+  model: z.string().default(""),
   /** 到手价，写文本（"4599 元 / 国补后 3999"）比数字更好用 */
   price: z.string().default(""),
   /** 备注：适合谁、为什么留着、哪家店 */

@@ -1683,6 +1683,22 @@ body[data-tone="dawn"] .skeleton-line{
   border:1px solid var(--glass-border);
   box-shadow:var(--glass-highlight), 0 24px 60px rgba(10,20,40,0.26);
 }
+/* 弹层滚动条：细、跟主题走，避免系统默认灰条在玻璃卡上显得脏 */
+.flow-dialog{
+  overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:rgba(14,165,233,0.42) transparent;
+}
+.flow-dialog::-webkit-scrollbar{width:6px;height:6px}
+.flow-dialog::-webkit-scrollbar-track{background:transparent}
+.flow-dialog::-webkit-scrollbar-thumb{background:rgba(14,165,233,0.38);border-radius:99px}
+.flow-dialog::-webkit-scrollbar-thumb:hover{background:rgba(14,165,233,0.62)}
+body[data-tone="dawn"] .flow-dialog{scrollbar-color:rgba(2,132,199,0.34) transparent}
+body[data-tone="dawn"] .flow-dialog::-webkit-scrollbar-thumb{background:rgba(2,132,199,0.32)}
+body[data-tone="dawn"] .flow-dialog::-webkit-scrollbar-thumb:hover{background:rgba(2,132,199,0.5)}
+/* 弹层打开时锁住所有可能的滚动容器：body / 移动端视口 / 桌面内容区 */
+body.is-modal-open{overflow:hidden}
+body.is-modal-open .m-viewport,
+body.is-modal-open .desktop-content{overflow:hidden}
 .flow-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .flow-dialog-kicker{font-size:10px;font-weight:800;letter-spacing:.1em;color:var(--accent-cyan);margin-bottom:4px}
 .flow-dialog-title{margin:0;font-size:16px;line-height:1.45;color:var(--text-main);font-weight:800}

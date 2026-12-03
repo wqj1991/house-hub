@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { resetChecks, setCoupleMode, toggleCheck, useFlowProgress } from "@/lib/flowProgress";
+import { useDialogLock } from "@/lib/dialogLock";
 import { setFlowInfo, toggleFlowInfo, useFlowInfo } from "@/lib/flowInfo";
 import {
   ALL_CHECKS,
@@ -46,23 +47,6 @@ function CheckRow({ id, text, done, onGuide }: { id: string; text: string; done:
       ) : null}
     </div>
   );
-}
-
-/** 弹层通用行为：Esc 关闭 + 锁住背景滚动。 */
-function useDialogLock(open: boolean, onClose: () => void) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
 }
 
 /** 通用内容弹层：移动端把长内容收进卡片右上角「查看」按钮后面。 */

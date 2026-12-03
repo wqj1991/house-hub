@@ -30,12 +30,16 @@ const adviceBody = z.object({
   priorities: z.array(z.string().trim().min(1).max(30)).max(8).optional(),
 });
 
-const paramsBody = z.object({
-  categoryId: z.string().min(1).max(40),
-  brand: z.string().trim().min(1).max(80),
-  model: z.string().trim().max(120).optional(),
-  extra: z.string().trim().max(1000).optional(),
-});
+const paramsBody = z
+  .object({
+    categoryId: z.string().min(1).max(40),
+    /** 用户原话，如「海尔山茶花 BCD-501WGHFD14S8U1」 */
+    query: z.string().trim().max(200).optional(),
+    brand: z.string().trim().max(80).optional(),
+    model: z.string().trim().max(120).optional(),
+    extra: z.string().trim().max(1000).optional(),
+  })
+  .refine((value) => Boolean(value.query || value.brand), { message: "至少给一句话或一个品牌" });
 
 type ChatConfig = Pick<
   Config,
@@ -91,6 +95,47 @@ function confidenceOf(value: unknown): ApplianceConfidence {
   return value === "high" || value === "low" ? value : "medium";
 }
 
+/** 家电常见品牌：AI 没给品牌时，从用户那句话里兜底认一个，别让详情页出现「未标注」。 */
+const KNOWN_BRANDS = [
+  "A.O.史密斯", "AO史密斯", "史密斯",
+  "海信", "海尔", "卡萨帝", "统帅", "美的", "COLMO", "小天鹅", "格力", "TCL", "创维", "长虹", "康佳",
+  "索尼", "三星", "LG", "松下", "夏普", "东芝", "日立", "三菱", "大金", "西门子", "博世", "惠而浦",
+  "容声", "美菱", "华凌", "奥克斯", "小米", "华为", "荣耀", "戴森", "飞利浦", "九阳", "苏泊尔",
+  "方太", "老板", "华帝", "帅康", "樱花", "万和", "万家乐", "林内", "能率", "奥普", "雷士",
+  "沁园", "安吉尔", "怡口", "科沃斯", "石头", "追觅", "云鲸", "添可", "iRobot",
+];
+
+function detectBrand(text: string): string {
+  const flat = text.replace(/\s+/g, "").toUpperCase();
+  if (!flat) return "";
+  const hit = KNOWN_BRANDS.filter((brand) => flat.includes(brand.toUpperCase())).sort(
+    (a, b) => b.length - a.length,
+  )[0];
+  return hit || "";
+}
+
+/** 从一句话里挑出最像型号的英文数字串，如 BCD-501WGHFD14S8U1 / TR-600E7SFZSD。 */
+function detectModel(text: string): string {
+  const tokens = text.match(/[A-Za-z][A-Za-z0-9]*(?:[-/_][A-Za-z0-9]+)*/g) || [];
+  const candidates = tokens.filter((token) => token.length >= 4 && /\d/.test(token));
+  if (!candidates.length) return "";
+  return candidates.sort((a, b) => b.length - a.length)[0];
+}
+
+/** 型号之外的纯字母串当系列名，如「海信 SFZSD TR-600E7SFZSD」里的 SFZSD。 */
+function detectSeries(text: string, brand: string, model: string): string {
+  const tokens = text.match(/[A-Za-z][A-Za-z0-9]*/g) || [];
+  const brandFlat = brand.toUpperCase();
+  const hit = tokens.filter(
+    (token) =>
+      /^[A-Za-z]{3,12}$/.test(token) &&
+      !/\d/.test(token) &&
+      token !== model &&
+      token.toUpperCase() !== brandFlat,
+  );
+  return hit[0] || "";
+}
+
 function clampScore(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(n)) return 80;
@@ -142,20 +187,33 @@ function normalizeAdvice(raw: unknown, categoryName: string): ApplianceAdvice {
   const ranked: ApplianceAdviceItem[] = list
     .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
     .slice(0, 5)
-    .map((item, index) => ({
-      rank: Number.isFinite(Number(item.rank)) ? Number(item.rank) : index + 1,
-      brand: str(item.brand),
-      model: str(item.model),
-      name: str(item.name) || str(item.title) || `方案 ${index + 1}`,
-      type: str(item.type) || str(item.category),
-      priceRange: str(item.priceRange) || str(item.price) || "以实际售价为准",
-      score: clampScore(item.score),
-      bestFor: str(item.bestFor) || str(item.for) || "",
-      reasons: strList(item.reasons, 5),
-      keyParams: keyParamsOf(item.keyParams ?? item.params),
-      cautions: strList(item.cautions ?? item.risks, 5),
-      confidence: confidenceOf(item.confidence),
-    }));
+    .map((item, index) => {
+      const rawName = str(item.name) || str(item.title);
+      const seed = [rawName, str(item.model), str(item.series)].filter(Boolean).join(" ");
+      const brand = str(item.brand) || detectBrand(seed);
+      const model = str(item.model) || detectModel(seed);
+      const series = str(item.series) || str(item.seriesName) || str(item.line) || detectSeries(seed, brand, model);
+      // 名称要能一眼看出是什么机器：只填了品牌/型号的，用「品牌 + 系列 + 型号」兜底
+      const name =
+        rawName.trim() && rawName.trim() !== brand && rawName.trim() !== model
+          ? rawName.trim()
+          : [brand, series, model].filter(Boolean).join(" ") || `${categoryName}方案 ${index + 1}`;
+      return {
+        rank: Number.isFinite(Number(item.rank)) ? Number(item.rank) : index + 1,
+        brand,
+        model,
+        series,
+        name,
+        type: str(item.type) || str(item.category),
+        priceRange: str(item.priceRange) || str(item.price) || "以实际售价为准",
+        score: clampScore(item.score),
+        bestFor: str(item.bestFor) || str(item.for) || "",
+        reasons: strList(item.reasons, 5),
+        keyParams: keyParamsOf(item.keyParams ?? item.params),
+        cautions: strList(item.cautions ?? item.risks, 5),
+        confidence: confidenceOf(item.confidence),
+      };
+    });
 
   if (ranked.length === 0) throw new AiBadReply("AI 没有返回可用的推荐列表");
 
@@ -172,8 +230,20 @@ function normalizeAdvice(raw: unknown, categoryName: string): ApplianceAdvice {
   };
 }
 
-function normalizeParameterSheet(raw: unknown, title: string, brand = ""): ApplianceParameterSheet {
+function normalizeParameterSheet(raw: unknown, title: string, brand = "", source = ""): ApplianceParameterSheet {
   const doc = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const identityDoc =
+    doc.identity && typeof doc.identity === "object" ? (doc.identity as Record<string, unknown>) : {};
+  // 用户只输一句话时，名称/品牌/系列/型号都靠 AI 从这句话里认；AI 漏了就用代码兜底从原文里抠。
+  const seen = [str(identityDoc.name), str(doc.name), source].filter(Boolean).join(" ");
+  const brandOut = str(identityDoc.brand) || str(doc.brand) || brand || detectBrand(seen);
+  const modelOut = str(identityDoc.model) || str(doc.model) || detectModel(source || seen);
+  const seriesOut =
+    str(identityDoc.series) || str(doc.series) || str(doc.seriesName) || detectSeries(source, brandOut, modelOut);
+  const assembled = [brandOut, seriesOut, modelOut].filter(Boolean).join(" ");
+  const nameOut = str(identityDoc.name) || str(doc.name) || assembled;
+  const identity = { name: nameOut, brand: brandOut, series: seriesOut, model: modelOut };
+
   const rawParams = Array.isArray(doc.params)
     ? doc.params
     : Array.isArray(doc.parameters)
@@ -191,7 +261,7 @@ function normalizeParameterSheet(raw: unknown, title: string, brand = ""): Appli
       note: str(item.note) || str(item.why) || "",
     }))
     .filter((row) => row.name && row.value)
-    .slice(0, 40);
+    .slice(0, 16);
 
   if (params.length === 0) throw new AiBadReply("AI 没有返回可用的参数表");
 
@@ -202,10 +272,11 @@ function normalizeParameterSheet(raw: unknown, title: string, brand = ""): Appli
   return {
     title: safeTitle,
     overview: str(doc.overview) || str(doc.summary) || "",
+    identity,
     params,
-    missing: strList(doc.missing ?? doc.todo, 10),
-    prep: strList(doc.prep ?? doc.installation, 10),
-    cautions: strList(doc.cautions ?? doc.risks, 10),
+    missing: strList(doc.missing ?? doc.todo, 3),
+    prep: strList(doc.prep ?? doc.installation, 3),
+    cautions: strList(doc.cautions ?? doc.risks, 3),
     confidence: confidenceOf(doc.confidence),
   };
 }
@@ -317,7 +388,7 @@ function categoryBrief(id: string): unknown {
 const ADVICE_SYSTEM = `你是「house-hub 家电选购」的中文家电顾问。用户已经买了房、正在装修或准备入住，你要给能直接照着买的具体机型建议。
 规则：
 1. 只输出一个 JSON 对象，不要 Markdown、不要代码块、不要解释。
-2. ranked 里每一条必须是一个具体在售型号，不是「方向」「方案」「系列」：brand 写品牌（海尔/美的/西门子/小米/方太…），model 写完整型号（如 BCD-501WGHFD14S8U1、MR-531WTPZE），name 写「品牌 + 型号 + 容量或系列特征」。禁止只写「法式多门」「零嵌方向」这类没有型号的条目。
+2. ranked 里每一条必须是一个具体在售型号，不是「方向」「方案」：brand 写品牌（海尔/美的/西门子/小米/方太…），series 写系列/子系列名（如 山茶花、熊墩墩、大薄荷600max、纤美176），model 写完整型号（如 BCD-501WGHFD14S8U1、MR-531WTPZE），name 写「品牌 + 系列 + 型号或容量特征」（如「海尔 山茶花 501L 十字对开门冰箱」）。brand / model / name 三个字段都必须填，name 不能只写品牌或只写型号，也不能为空。series 不确定就填空字符串，绝不编系列名。禁止只写「法式多门」「零嵌方向」这类没有型号的条目。
 3. 型号要来自你确定存在的产品线；不确定是否仍在售，就在 cautions 写「型号/在售批次需在电商页核对」，confidence 降为 medium 或 low。绝不编造认证、能效等级、噪音值、尺寸。
 4. 你无法联网核价。priceRange 写参考到手价区间（如 4500–5500 元），并提醒以实际售价为准。
 5. 先过安装关：尺寸、门和抽屉全开、过道、检修空间装不下的机型，直接淘汰或在 cautions 里写清，不要拿来排名。
@@ -327,14 +398,15 @@ const ADVICE_SYSTEM = `你是「house-hub 家电选购」的中文家电顾问�
 9. 优先使用用户给的品类参数底稿和 ask 话术，不要另起一套口径。
 10. 如果用户需求太模糊，也给默认型号，并在 followUp 里最多问 2 个关键问题。`;
 
-const PARAM_SYSTEM = `你是「house-hub 家电选购」的中文参数整理助手。用户给一个家电品牌（可能还有型号），你要把这类家电该看的参数补全成一张可核对的表。
+const PARAM_SYSTEM = `你是「house-hub 家电选购」的规格整理助手。用户可能只给一句话（如「海尔山茶花 BCD-501WGHFD14S8U1」或「美的熊墩墩 508 冰箱」），你先从这句话里认出品牌、系列名、完整型号和产品名，然后按这台机器的真实规格给参数表。
 规则：
 1. 只输出一个 JSON 对象，不要 Markdown、不要代码块、不要解释。
-2. 品牌以用户输入为准，绝对不要替换成别的品牌；如果型号看起来不属于这个品牌，把疑问写进 cautions 或 missing，不要改品牌名。
-3. 不要编造具体的能效等级、噪音值、尺寸、价格；不确定的就把 value 写成「需核对」，并在 note 里说清去哪看（铭牌/详情页/安装图）。
-4. params 至少 12 行，必须覆盖品类底稿里 level 为 gate 和 core 的参数；分组顺序：安装与尺寸 → 性能 → 使用与清洁 → 售后。
-5. 安装前置条件写进 prep；容易翻车的点写进 cautions；把品类 ask 话术里要求商家提供的图（安装图/开门图/规格表）写进 missing 或 prep。
-6. missing 写 5–10 条最值得让用户亲自确认的项，不要写成空话。`;
+2. identity 四个字段都必须输出，一个都不许留空：name（产品名，中文人话：品牌 + 系列/容量特征 + 品类，如「海尔 山茶花 501L 十字对开门冰箱」，不要原样复读用户输入）、brand（品牌）、series（系列名，如 山茶花 / 熊墩墩 / 大薄荷600max）、model（完整型号，如 BCD-501WGHFD14S8U1）。用户那句话里出现了品牌就必须填 brand（「格力 云锦三代」→ brand 格力）；系列、型号实在认不出来时，宁可给最接近的候选也不要空着，且绝不要把品牌、型号写进 series。
+3. 品牌以用户输入为准，绝对不要替换成别的品牌。
+4. params 就是商品详情页的规格表：按品类给 8–12 行（最多 3 组：基本信息 / 性能 / 尺寸与安装），宁可少写几行也不能整表空缺。冰箱举例：总容积、冷藏/冷冻容积、制冷方式、循环系统、能效等级、耗电量、噪音、冷冻能力、变温区、保鲜/除菌、尺寸(宽×深×高)、净重、保修；洗衣机：洗涤容量、电机类型、转速、能效/水效、洗涤程序、噪音、尺寸、净重、保修；空调：匹数、能效等级、制冷量、制热量、噪音、适用面积、室内机尺寸、保修。
+5. 个别规格拿不准就跳过那一行，但整表不得少于 8 行；不确定的通用规格（尺寸、净重、保修、额定电压/频率等）也要按行业常规写出来。不要写「需核对」，不要写建议值、评分或判断句。
+6. 每行 note 输出空字符串（界面不再展示长解释）。
+7. overview 一句话（≤40 字）说清这台机器是什么；missing / prep / cautions 各最多 3 条短句，没有就给空数组。`;
 
 export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
   const app = new Hono<AppEnv>();
@@ -363,8 +435,9 @@ export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
             {
               rank: 1,
               brand: "品牌名，如 海尔",
+              series: "系列/子系列名，如 山茶花、熊墩墩、大薄荷600max；不确定填空字符串",
               model: "完整型号，如 BCD-501WGHFD14S8U1",
-              name: "品牌 + 型号 + 容量/系列特征",
+              name: "品牌 + 系列 + 型号或容量特征",
               type: "类型或定位",
               priceRange: "参考价区间，如 3500–5000 元",
               score: 92,
@@ -407,27 +480,38 @@ export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
       return c.json({ code: ErrorCodes.badRequest, message: "未知的家电品类" }, 400);
     }
 
-    const header = body.model ? `${body.brand} ${body.model}` : `${body.brand}（未指定型号）`;
+    const header = body.query
+      ? body.query
+      : body.model
+        ? `${body.brand} ${body.model}`
+        : `${body.brand}（未指定型号）`;
     const user = JSON.stringify(
       {
         品类: categoryBrief(category.id),
-        品牌: body.brand,
-        型号: body.model || "未指定",
+        用户输入: body.query || "无",
+        品牌: body.brand || "未指定（请从用户输入里认）",
+        型号: body.model || "未指定（请从用户输入里认）",
         补充说明: body.extra || "无",
         输出格式: {
+          identity: {
+            name: "产品名：品牌 + 系列 + 型号/容量特征，如「海尔 山茶花 501L 十字对开门冰箱」",
+            brand: "品牌，如 海尔",
+            series: "系列名，如 山茶花 / 熊墩墩 / 大薄荷600max；认不出来留空字符串",
+            model: "完整型号，如 BCD-501WGHFD14S8U1；认不出来留空字符串",
+          },
           title: `${category.name}参数档案：${header}`,
           overview: "2–3 句话说明这个品牌/型号的定位和适合人群",
           params: [
             {
-              group: "分组名，如 容量与尺寸 / 性能 / 安装 / 售后",
-              name: "参数名",
-              value: "参数值（不确定就写需核对）",
-              note: "为什么看 / 怎么核对",
+              group: "分组名，只用 基本信息 / 性能 / 尺寸与安装 三种",
+              name: "参数名，如 总容积",
+              value: "参数值，如 501L",
+              note: "空字符串",
             },
           ],
-          missing: ["需要用户看铭牌/详情页确认的项"],
-          prep: ["安装前要留的水电/尺寸条件"],
-          cautions: ["容易翻车的点"],
+          missing: ["最多 3 条短句"],
+          prep: ["最多 3 条短句"],
+          cautions: ["最多 3 条短句"],
           confidence: "high | medium | low",
         },
       },
@@ -436,8 +520,17 @@ export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
     );
 
     try {
-      const raw = await chatJson(cfg, PARAM_SYSTEM, user, log);
-      return c.json(normalizeParameterSheet(raw, `${category.name}参数档案：${header}`, body.brand));
+      // 模型偶尔把整张参数表省掉（只回 identity）→ 补一句硬要求重试一次，别直接把空表丢给用户。
+      let raw: unknown;
+      try {
+        raw = await chatJson(cfg, PARAM_SYSTEM, user, log);
+        return c.json(normalizeParameterSheet(raw, `${category.name}参数档案：${header}`, body.brand ?? "", header));
+      } catch (retryErr) {
+        if (!(retryErr instanceof AiBadReply)) throw retryErr;
+        log.warn({ err: retryErr.message }, "appliance params empty, retry once");
+        raw = await chatJson(cfg, PARAM_SYSTEM, `${user}\n\n注意：params 必须至少 8 行真实规格，绝对不能是空数组。`, log);
+        return c.json(normalizeParameterSheet(raw, `${category.name}参数档案：${header}`, body.brand ?? "", header));
+      }
     } catch (err) {
       if (err instanceof AiUnavailable) {
         log.warn({ err: err.message }, "appliance params unavailable");
