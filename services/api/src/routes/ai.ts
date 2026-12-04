@@ -6,6 +6,8 @@ import {
   type ApplianceAdviceItem,
   type ApplianceConfidence,
   type ApplianceParameterSheet,
+  type ApplianceParamRow,
+  type ApplianceSpecRow,
 } from "@house/core";
 import { ApiRoutes, ErrorCodes } from "@house/protocol";
 import { deviceAuth } from "../auth";
@@ -105,6 +107,9 @@ const KNOWN_BRANDS = [
   "沁园", "安吉尔", "怡口", "科沃斯", "石头", "追觅", "云鲸", "添可", "iRobot",
 ];
 
+/** 国标型号前缀（BCD 冰箱 / KFR 空调 / XQG 洗衣机…），永远不是系列名。 */
+const TYPE_CODES = /^(BCD|BCDW?|KFRD?|KF|XQG|XQB|XQS|FCD|FCR|GR|MR|SR|CS|DW|WB|JS|AC)$/;
+
 function detectBrand(text: string): string {
   const flat = text.replace(/\s+/g, "").toUpperCase();
   if (!flat) return "";
@@ -119,20 +124,42 @@ function detectModel(text: string): string {
   const tokens = text.match(/[A-Za-z][A-Za-z0-9]*(?:[-/_][A-Za-z0-9]+)*/g) || [];
   const candidates = tokens.filter((token) => token.length >= 4 && /\d/.test(token));
   if (!candidates.length) return "";
-  return candidates.sort((a, b) => b.length - a.length)[0];
+  const best = candidates.sort((a, b) => b.length - a.length)[0];
+  // 型号尾巴上的括号别丢：BCD-508WTPZM(E) 的 (E) 是版本号。
+  const tail = text.match(new RegExp(`${best.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*([(（][^)）]{1,6}[)）])`));
+  return tail ? `${best}${tail[1]}` : best;
+}
+
+/** 系列名打分：0 完全像系列名；1 能看（只是碰巧是型号里的一段字母）；2 不能用（含数字/占位词/国标型号前缀）。 */
+function seriesTier(series: string, model: string): 0 | 1 | 2 {
+  const flat = series.replace(/\s+/g, "");
+  if (!flat) return 2;
+  if (/\d/.test(flat)) return 2;
+  if (/^(系列|无|未标注|不支持)$/.test(flat)) return 2;
+  if (TYPE_CODES.test(flat.toUpperCase())) return 2;
+  const modelFlat = model.replace(/[-\s]/g, "").toUpperCase();
+  // 纯字母短串且就是型号开头（QDP6626A 的 QDP、GX800 的 GX、S770 的 S）都不是系列名，宁可不填
+  if (/^[A-Za-z]{1,4}$/.test(flat) && modelFlat.startsWith(flat.toUpperCase())) return 2;
+  return modelFlat.includes(flat.toUpperCase()) ? 1 : 0;
 }
 
 /** 型号之外的纯字母串当系列名，如「海信 SFZSD TR-600E7SFZSD」里的 SFZSD。 */
 function detectSeries(text: string, brand: string, model: string): string {
   const tokens = text.match(/[A-Za-z][A-Za-z0-9]*/g) || [];
   const brandFlat = brand.toUpperCase();
-  const hit = tokens.filter(
-    (token) =>
+  const modelFlat = model.toUpperCase().replace(/[-\s]/g, "");
+  const hit = tokens.filter((token) => {
+    const flat = token.toUpperCase();
+    return (
       /^[A-Za-z]{3,12}$/.test(token) &&
       !/\d/.test(token) &&
       token !== model &&
-      token.toUpperCase() !== brandFlat,
-  );
+      flat !== brandFlat &&
+      // BCD / KFR / XQG 这类国标型号前缀不是系列名，也不该从型号里拆出系列
+      !TYPE_CODES.test(flat) &&
+      !modelFlat.startsWith(flat)
+    );
+  });
   return hit[0] || "";
 }
 
@@ -174,15 +201,25 @@ function keyParamsOf(value: unknown): Array<{ name: string; value: string }> {
   return [];
 }
 
+function firstArray(...candidates: unknown[]): unknown[] {
+  for (const value of candidates) if (Array.isArray(value)) return value;
+  return [];
+}
+
+/** 兼容模型给的 params / parameters（数组或 { 名称: 值 } 对象）三种形态。 */
+function readParamRows(doc: Record<string, unknown>): unknown[] {
+  const arr = firstArray(doc.params, doc.parameters);
+  if (arr.length > 0) return arr;
+  const obj = doc.params;
+  if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+    return Object.entries(obj as Record<string, unknown>).map(([name, value]) => ({ name, value }));
+  }
+  return [];
+}
+
 function normalizeAdvice(raw: unknown, categoryName: string): ApplianceAdvice {
   const doc = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const list = Array.isArray(doc.ranked)
-    ? doc.ranked
-    : Array.isArray(doc.recommendations)
-      ? doc.recommendations
-      : Array.isArray(doc.items)
-        ? doc.items
-        : [];
+  const list = firstArray(doc.ranked, doc.recommendations, doc.items);
 
   const ranked: ApplianceAdviceItem[] = list
     .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
@@ -230,29 +267,30 @@ function normalizeAdvice(raw: unknown, categoryName: string): ApplianceAdvice {
   };
 }
 
-function normalizeParameterSheet(raw: unknown, title: string, brand = "", source = ""): ApplianceParameterSheet {
-  const doc = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
-  const identityDoc =
-    doc.identity && typeof doc.identity === "object" ? (doc.identity as Record<string, unknown>) : {};
-  // 用户只输一句话时，名称/品牌/系列/型号都靠 AI 从这句话里认；AI 漏了就用代码兜底从原文里抠。
-  const seen = [str(identityDoc.name), str(doc.name), source].filter(Boolean).join(" ");
-  const brandOut = str(identityDoc.brand) || str(doc.brand) || brand || detectBrand(seen);
-  const modelOut = str(identityDoc.model) || str(doc.model) || detectModel(source || seen);
-  const seriesOut =
-    str(identityDoc.series) || str(doc.series) || str(doc.seriesName) || detectSeries(source, brandOut, modelOut);
-  const assembled = [brandOut, seriesOut, modelOut].filter(Boolean).join(" ");
-  const nameOut = str(identityDoc.name) || str(doc.name) || assembled;
-  const identity = { name: nameOut, brand: brandOut, series: seriesOut, model: modelOut };
+/** 清单里查不到的行统一写这个，别让空值行被丢掉（对比表要能对齐）。 */
+const SPEC_UNKNOWN = "未标注";
 
-  const rawParams = Array.isArray(doc.params)
-    ? doc.params
-    : Array.isArray(doc.parameters)
-      ? doc.parameters
-      : doc.params && typeof doc.params === "object"
-        ? Object.entries(doc.params as Record<string, unknown>).map(([name, value]) => ({ name, value }))
-        : [];
+function rowKey(name: string): string {
+  return name
+    .replace(/（[^）]*）|\([^)]*\)/g, "")
+    .replace(/[\s·、，,。.()（）/／\\-—_]/g, "")
+    .toLowerCase();
+}
 
-  const params = rawParams
+/** 先精确匹配，再退一步做包含匹配（`冷藏室容积` ↔ `冷藏室`），避免模型换说法就丢值。 */
+function findRow(map: Map<string, ApplianceParamRow>, name: string): ApplianceParamRow | undefined {
+  const key = rowKey(name);
+  const exact = map.get(key);
+  if (exact) return exact;
+  if (key.length < 3) return undefined;
+  for (const [other, row] of map) {
+    if (other.length >= 3 && (key.includes(other) || other.includes(key))) return row;
+  }
+  return undefined;
+}
+
+function toParamRows(rawParams: unknown[]): ApplianceParamRow[] {
+  return rawParams
     .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
     .map((item) => ({
       group: str(item.group) || "核心参数",
@@ -260,8 +298,109 @@ function normalizeParameterSheet(raw: unknown, title: string, brand = "", source
       value: str(item.value) || (typeof item.value === "number" ? String(item.value) : ""),
       note: str(item.note) || str(item.why) || "",
     }))
-    .filter((row) => row.name && row.value)
-    .slice(0, 16);
+    .filter((row) => row.name && row.value);
+}
+
+/**
+ * 按字典排序并补行：清单里的行名一律以字典为准（对比表靠它对齐），查不到的写「未标注」；
+ * 模型额外给的真实规格排在后面，不丢。
+ */
+function applySpecRows(rows: ApplianceParamRow[], specRows?: ApplianceSpecRow[]): ApplianceParamRow[] {
+  if (!specRows || specRows.length === 0) return rows;
+  const byName = new Map<string, ApplianceParamRow>();
+  for (const row of rows) {
+    const key = rowKey(row.name);
+    if (!byName.has(key)) byName.set(key, row);
+  }
+  const out: ApplianceParamRow[] = [];
+  for (const spec of specRows) {
+    const hit = findRow(byName, spec.name);
+    out.push({ group: spec.group, name: spec.name, value: hit?.value || SPEC_UNKNOWN, note: hit?.note || "" });
+  }
+  for (const row of rows) {
+    if (!out.some((item) => rowKey(item.name) === rowKey(row.name))) out.push(row);
+  }
+  return out;
+}
+
+function unknownSpecRows(rows: ApplianceParamRow[], specRows?: ApplianceSpecRow[]): ApplianceSpecRow[] {
+  if (!specRows) return [];
+  const known = new Set(
+    rows
+      .filter((row) => row.value && row.value !== SPEC_UNKNOWN)
+      .map((row) => rowKey(row.name)),
+  );
+  return specRows.filter((spec) => !known.has(rowKey(spec.name)) && !findRow(new Map(rows.filter((row) => row.value && row.value !== SPEC_UNKNOWN).map((row) => [rowKey(row.name), row])), spec.name));
+}
+
+/** 把「只补缺失行」那次请求的结果并回表里。 */
+function mergeSpecPatch(rows: ApplianceParamRow[], patch: unknown): ApplianceParamRow[] {
+  const doc = patch && typeof patch === "object" ? (patch as Record<string, unknown>) : {};
+  const rawParams = firstArray(doc.params, doc.parameters);
+  const extra = toParamRows(rawParams);
+  if (extra.length === 0) return rows;
+  const byName = new Map<string, ApplianceParamRow>();
+  for (const row of extra) if (!byName.has(rowKey(row.name))) byName.set(rowKey(row.name), row);
+  return rows.map((row) => {
+    if (row.value && row.value !== SPEC_UNKNOWN) return row;
+    const hit = findRow(byName, row.name);
+    return hit ? { ...row, value: hit.value, note: hit.note } : row;
+  });
+}
+
+/** 模型爱把查不到的身份字段写成「未识别系列」「未知」，这类占位值当空处理，交给兜底。 */
+const IDENTITY_PLACEHOLDER = /^(未标注|未识别.*|未知|不详|不明|无|没有|n\/?a|none|unknown|[-—–]{1,2})$/i;
+
+function idField(value: string): string {
+  return value && !IDENTITY_PLACEHOLDER.test(value.trim()) ? value : "";
+}
+
+function normalizeParameterSheet(
+  raw: unknown,
+  title: string,
+  brand = "",
+  source = "",
+  specRows?: ApplianceSpecRow[],
+): ApplianceParameterSheet {
+  const doc = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const identityDoc =
+    doc.identity && typeof doc.identity === "object" ? (doc.identity as Record<string, unknown>) : {};
+  // 用户只输一句话时，名称/品牌/系列/型号都靠 AI 从这句话里认；AI 漏了就用代码兜底从原文里抠。
+  const seen = [str(identityDoc.name), str(doc.name), source].filter(Boolean).join(" ");
+  const brandOut = idField(str(identityDoc.brand)) || str(doc.brand) || brand || detectBrand(seen);
+  // 用户自己写的型号优先级最高（模型偶尔会把 BCD-508WTPZM 写成 WKPZM），没写才用 AI 的。
+  const modelFromText = detectModel(source);
+  const modelOut = modelFromText || idField(str(identityDoc.model)) || str(doc.model) || detectModel(seen);
+  const seriesOut =
+    idField(str(identityDoc.series)) ||
+    str(doc.series) ||
+    str(doc.seriesName) ||
+    detectSeries(source, brandOut, modelOut);
+  // 系列名要经得起看：模型爱把型号前缀（TR、BCD、WPJD）或「600L 大容量」当系列，这种就换回原文里的真系列，换不出来宁可为空。
+  const seriesHead = seriesOut
+    .replace(/[（(][^）)]*[）)]/g, "")
+    .replace(/\s*系列$/, "")
+    .trim();
+  const guessedSeries = detectSeries(source, brandOut, modelOut);
+  // 先要完全像系列名的；没有就拿「只是型号里一段字母」的（同分优先用用户原话里抠出的）；都没有就留空，不编。
+  const tiered = [guessedSeries, seriesHead]
+    .map((value) => ({ value, tier: seriesTier(value, modelOut) }))
+    .filter((item) => item.tier < 2)
+    .sort((a, b) => a.tier - b.tier);
+  const seriesFinal = tiered[0]?.value ?? "";
+  const assembled = [brandOut, seriesFinal, modelOut].filter(Boolean).join(" ");
+  // 模型偶尔把「行名」当成商品名交回来（identity.name = "机型"），这种就不能用。
+  const rawParams = readParamRows(doc);
+  const params = applySpecRows(toParamRows(rawParams).slice(0, 40), specRows);
+  const rowNames = new Set([
+    ...(specRows ?? []).map((row) => rowKey(row.name)),
+    ...params.map((row) => rowKey(row.name)),
+  ]);
+  const nameCandidate = str(identityDoc.name) || str(doc.name);
+  const nameUsable =
+    nameCandidate.length >= 3 && !rowNames.has(rowKey(nameCandidate)) && !/^(机型|品牌|型号|参数|规格|产品)$/.test(nameCandidate);
+  const nameOut = nameUsable ? nameCandidate : assembled || str(doc.title) || title;
+  const identity = { name: nameOut, brand: brandOut, series: seriesFinal, model: modelOut };
 
   if (params.length === 0) throw new AiBadReply("AI 没有返回可用的参数表");
 
@@ -283,7 +422,8 @@ function normalizeParameterSheet(raw: unknown, title: string, brand = "", source
 
 /** 单个端点调一次；部分网关不认 response_format，400 时去掉再试一次。 */
 async function chatOnce(target: ModelTarget, timeoutMs: number, system: string, user: string): Promise<unknown> {
-  const url = target.baseUrl.replace(/\/+$/, "").replace(/\/chat\/completions$/i, "") + "/chat/completions";
+  const base = target.baseUrl.replace(/\/+$/, "").replace(/\/chat\/completions$/i, "");
+  const url = `${base}/chat/completions`;
   const timeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 60_000;
 
   const baseBody = {
@@ -382,6 +522,7 @@ function categoryBrief(id: string): unknown {
     pitfalls: category.pitfalls,
     prep: category.prep,
     budget: category.budget,
+    specRows: category.specRows ?? [],
   };
 }
 
@@ -403,8 +544,9 @@ const PARAM_SYSTEM = `你是「house-hub 家电选购」的规格整理助手。
 1. 只输出一个 JSON 对象，不要 Markdown、不要代码块、不要解释。
 2. identity 四个字段都必须输出，一个都不许留空：name（产品名，中文人话：品牌 + 系列/容量特征 + 品类，如「海尔 山茶花 501L 十字对开门冰箱」，不要原样复读用户输入）、brand（品牌）、series（系列名，如 山茶花 / 熊墩墩 / 大薄荷600max）、model（完整型号，如 BCD-501WGHFD14S8U1）。用户那句话里出现了品牌就必须填 brand（「格力 云锦三代」→ brand 格力）；系列、型号实在认不出来时，宁可给最接近的候选也不要空着，且绝不要把品牌、型号写进 series。
 3. 品牌以用户输入为准，绝对不要替换成别的品牌。
-4. params 就是商品详情页的规格表：按品类给 8–12 行（最多 3 组：基本信息 / 性能 / 尺寸与安装），宁可少写几行也不能整表空缺。冰箱举例：总容积、冷藏/冷冻容积、制冷方式、循环系统、能效等级、耗电量、噪音、冷冻能力、变温区、保鲜/除菌、尺寸(宽×深×高)、净重、保修；洗衣机：洗涤容量、电机类型、转速、能效/水效、洗涤程序、噪音、尺寸、净重、保修；空调：匹数、能效等级、制冷量、制热量、噪音、适用面积、室内机尺寸、保修。
-5. 个别规格拿不准就跳过那一行，但整表不得少于 8 行；不确定的通用规格（尺寸、净重、保修、额定电压/频率等）也要按行业常规写出来。不要写「需核对」，不要写建议值、评分或判断句。
+4. params 就是商品详情页的规格表。底稿里给了 specRows 清单时，必须照清单逐行输出：group 和 name 一字不改、顺序不乱、不许合并、不许省略、不许换说法；清单之外的真实规格可以补在对应分组的末尾，但绝不能拿别的行替换清单行。没有 specRows 的品类按 8–12 行（最多 3 组：基本信息 / 性能 / 尺寸与安装）写，宁可少写几行也不能整表空缺。
+5. 清单里的行一行都不许跳过：查不到的字段也要保留那一行，value 直接写「未标注」（是/否类字段写「不支持」或「未标注」）。整表行数不得少于清单行数；没有清单的品类整表不得少于 8 行，不确定的通用规格（尺寸、净重、保修、额定电压/频率等）按行业常规写出来。不要写「需核对」「建议」「以实物为准」这类空话。
+5.1 除菌类字段要写清是「主动除菌」还是「被动抗菌」以及具体技术名（如 主动除菌 · DEO 净味）；制冰要写清是手动冰盒还是自动制冰、是否需接水或自带水箱；循环系统写清单/双/三系统，并单独一行写冷藏冷冻是否独立风道。
 6. 每行 note 输出空字符串（界面不再展示长解释）。
 7. overview 一句话（≤40 字）说清这台机器是什么；missing / prep / cautions 各最多 3 条短句，没有就给空数组。`;
 
@@ -480,11 +622,9 @@ export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
       return c.json({ code: ErrorCodes.badRequest, message: "未知的家电品类" }, 400);
     }
 
-    const header = body.query
-      ? body.query
-      : body.model
-        ? `${body.brand} ${body.model}`
-        : `${body.brand}（未指定型号）`;
+    let header = `${body.brand}（未指定型号）`;
+    if (body.model) header = `${body.brand} ${body.model}`;
+    if (body.query) header = body.query;
     const user = JSON.stringify(
       {
         品类: categoryBrief(category.id),
@@ -503,9 +643,9 @@ export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
           overview: "2–3 句话说明这个品牌/型号的定位和适合人群",
           params: [
             {
-              group: "分组名，只用 基本信息 / 性能 / 尺寸与安装 三种",
-              name: "参数名，如 总容积",
-              value: "参数值，如 501L",
+              group: "分组名：用参数底稿 specRows 里的 group；没有清单时才用 基本信息 / 性能 / 尺寸与安装",
+              name: "参数名：照 specRows 的 name 一字不改，顺序也不要变",
+              value: "参数值，如 501L；查不到就写「未标注」，不要省略这一行",
               note: "空字符串",
             },
           ],
@@ -521,16 +661,57 @@ export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
 
     try {
       // 模型偶尔把整张参数表省掉（只回 identity）→ 补一句硬要求重试一次，别直接把空表丢给用户。
-      let raw: unknown;
+      let sheet: ApplianceParameterSheet;
       try {
-        raw = await chatJson(cfg, PARAM_SYSTEM, user, log);
-        return c.json(normalizeParameterSheet(raw, `${category.name}参数档案：${header}`, body.brand ?? "", header));
+        const raw = await chatJson(cfg, PARAM_SYSTEM, user, log);
+        sheet = normalizeParameterSheet(raw, `${category.name}参数档案：${header}`, body.brand ?? "", header, category.specRows);
       } catch (retryErr) {
         if (!(retryErr instanceof AiBadReply)) throw retryErr;
         log.warn({ err: retryErr.message }, "appliance params empty, retry once");
-        raw = await chatJson(cfg, PARAM_SYSTEM, `${user}\n\n注意：params 必须至少 8 行真实规格，绝对不能是空数组。`, log);
-        return c.json(normalizeParameterSheet(raw, `${category.name}参数档案：${header}`, body.brand ?? "", header));
+        const raw = await chatJson(
+          cfg,
+          PARAM_SYSTEM,
+          `${user}\n\n注意：params 必须按 specRows 逐行输出（行名一字不改），绝对不能是空数组。`,
+          log,
+        );
+        sheet = normalizeParameterSheet(raw, `${category.name}参数档案：${header}`, body.brand ?? "", header, category.specRows);
       }
+
+      // 清单里还有「未标注」的行 → 单独问，最多补三轮；某轮没有新进展就停。
+      for (let round = 0; round < 3; round += 1) {
+        const pending = unknownSpecRows(sheet.params, category.specRows);
+        if (pending.length === 0) break;
+        const ask = JSON.stringify(
+          {
+            品类: category.name,
+            机型: sheet.identity.name || header,
+            待补参数: pending.map((spec) => ({ group: spec.group, name: spec.name, 提示: spec.hint })),
+          },
+          null,
+          2,
+        );
+        try {
+          const patch = await chatJson(
+            cfg,
+            `${PARAM_SYSTEM}\n\n这一次只输出补齐缺失行的 JSON：{"params":[{"group":"","name":"","value":"","note":""}]}，其它字段可以省略，行名一字不改。`,
+            `${ask}\n\n逐行给值：按提示去官方参数页 / 能效标识 / 安装说明里对号入座，绝大多数行都查得到。功能确实没有就写「不支持」或「无」，只有真的查不到才写「未标注」。`,
+            log,
+          );
+          const before = pending.length;
+          const merged = mergeSpecPatch(sheet.params, patch);
+          const after = unknownSpecRows(merged, category.specRows).length;
+          sheet = { ...sheet, params: merged };
+          if (after === 0 || after >= before) break;
+        } catch (patchErr) {
+          log.warn(
+            { err: patchErr instanceof Error ? patchErr.message : String(patchErr), round },
+            "appliance params spec patch skipped",
+          );
+          break;
+        }
+      }
+
+      return c.json(sheet);
     } catch (err) {
       if (err instanceof AiUnavailable) {
         log.warn({ err: err.message }, "appliance params unavailable");

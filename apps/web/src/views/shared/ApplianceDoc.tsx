@@ -437,7 +437,16 @@ function PickDetailPage({
         query: [pick.brand, pick.series, pick.model].filter(Boolean).join(" ") || pick.name,
         extra: pick.note || undefined,
       });
-      onUpdate({ sheet });
+      // AI 顺便认出来的名称/品牌/系列/型号也要落回 pick，否则详情页永远显示「未标注」。
+      const next: Partial<AppliancePick> = { sheet };
+      const known = sheet.identity;
+      if (known) {
+        if (known.name) next.name = known.name;
+        if (known.brand) next.brand = known.brand;
+        if (known.series) next.series = known.series;
+        if (known.model) next.model = known.model;
+      }
+      onUpdate(next);
     } catch (err) {
       setError(humanError(err, "AI 没补出参数，稍后再试"));
     } finally {
