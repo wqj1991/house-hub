@@ -443,7 +443,7 @@ body[data-tone="dawn"] .table-row:hover{background:rgba(255,255,255,0.65)}
 .m-nav-header{
   position:sticky;top:0;z-index:60;
   display:flex;align-items:center;justify-content:space-between;
-  margin:0 -16px;
+  margin:0 calc(-1 * var(--m-screen-gutter, 16px));
   /* 半透明浮层：底色取当前色板 --bg-space 的 55% 透明度，滚动时内容在标题下虚化透出 */
   padding:calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 22px) 18px 12px;
   background:var(--glass-card);
@@ -501,9 +501,9 @@ body[data-tone="dawn"] .m-search-k{background:#fff;border-color:rgba(0,0,0,0.1);
   padding-bottom:calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 96px);
 }
 .m-screen{
+  --m-screen-gutter:16px;
   display:none;flex-direction:column;gap:12px;
-  /* 左右留白从 .mobile-shell 下放到屏幕层，标题条才能用负外边距铺满整宽 */
-  padding:0 16px;
+  padding:0 var(--m-screen-gutter);
   animation:fadeIn 0.2s cubic-bezier(0.16,1,0.3,1);
 }
 .m-screen.is-active{

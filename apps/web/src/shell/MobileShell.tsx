@@ -4,7 +4,6 @@ import {
   Blocks,
   BookOpenText,
   Building2,
-  Calculator,
   Hammer,
   House,
   LayoutDashboard,
@@ -34,7 +33,6 @@ const TAB_ICONS: Record<string, LucideIcon> = {
   fl: ListChecks,
   zx: Hammer,
   jd: Plug,
-  my: Calculator,
   cp: Blocks,
   me: UserRound,
 };

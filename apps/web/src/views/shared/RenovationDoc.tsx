@@ -486,7 +486,7 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
 
   const cardStyle: CSSProperties =
     variant === "mobile"
-      ? { padding: "16px 18px", borderRadius: 24, display: "flex", flexDirection: "column", gap: 12 }
+      ? { padding: "16px 18px", display: "flex", flexDirection: "column", gap: 12 }
       : { padding: "18px 22px", borderRadius: 18, display: "flex", flexDirection: "column", gap: 12 };
   const cardClass = variant === "mobile" ? "glass m-card" : "glass";
 
@@ -505,23 +505,28 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
     return <MaterialDoc materialKey={matOpen} variant={variant} onBack={() => setMatOpen(null)} />;
   }
 
+  const regionGroup = (
+    <RegionGroup
+      regions={plan.regions}
+      pricePerSqm={plan.pricePerSqm}
+      folded={openedGroups["区域"] !== true}
+      onToggle={() => setOpenedGroups((prev) => ({ ...prev, 区域: !prev["区域"] }))}
+      onDesignFoyer={() => setDesignOpen(true)}
+    />
+  );
+
   return (
     <>
       {variant === "mobile" ? (
         <div className="m-nav-header">
           <h1 className="m-nav-title">装修</h1>
-          <div className="m-nav-actions">
-            <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
-              {sum.done}/{sum.total} 已做
-            </span>
-          </div>
         </div>
       ) : null}
 
       {/* 进度和钱合并成一张：两样都只是看结论，各占一整张卡太费纵向空间 */}
       <div className={cardClass} style={cardStyle}>
         <CardHead
-          title="🔨 装修"
+          title={variant === "mobile" ? "进度与预算" : "🔨 装修"}
           sub={`${house?.name ?? "这套房子"} · ${sum.done}/${sum.total} 间已做`}
           action={
             <span className="n" style={{ fontSize: 18, fontWeight: 800 }}>
@@ -543,7 +548,10 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
         </div>
 
         {/* 预算按套内面积 × 单价摊，已花按各区域填的数字累加 */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px" }}>
+        <div
+          className={variant === "mobile" ? "renovation-budget-facts" : undefined}
+          style={variant === "desktop" ? { display: "flex", flexWrap: "wrap", gap: "4px 18px" } : undefined}
+        >
           <Stat label="进行中" value={sum.current ? sum.current.name : "—"} accent="amber" />
           <Stat label="套内" value={sum.innerArea > 0 ? `${sum.innerArea.toFixed(1)} ㎡` : "—"} />
           <Stat label="预算" value={wan(sum.budgetWan)} />
@@ -563,12 +571,13 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
             <input
               className="g-input"
               inputMode="numeric"
+              aria-label="软装单价（元每平方米）"
               value={String(plan.pricePerSqm)}
               onChange={onPrice}
               title="精装房主要是软装家电，1200~2500 元/㎡ 常见；只用来摊预算，不锁死"
               style={{ fontSize: 12.5 }}
             />
-            <span style={{ fontSize: 11.5, color: "var(--text-dim)", paddingRight: 8 }}>元/㎡</span>
+            <span style={{ fontSize: 11.5, color: "var(--text-dim)", paddingRight: 8, whiteSpace: "nowrap" }}>元/㎡</span>
           </div>
           <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
             {sum.innerArea > 0 ? `套内 ${sum.innerArea.toFixed(1)} ㎡ × 单价 = 预算` : "还没有区域面积"}
@@ -577,6 +586,13 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
 
         <div style={hintStyle}>{hintText}</div>
       </div>
+
+      {variant === "mobile" ? (
+        <section className={cardClass} style={cardStyle}>
+          <CardHead title="空间进度" sub={`${sum.done}/${sum.total} 间已做`} />
+          {regionGroup}
+        </section>
+      ) : null}
 
       {/* 整屋选材：砖、胶、门、柜都是「一件管全屋」，跟按房间填的钱是两个口径 */}
       <div className={cardClass} style={cardStyle}>
@@ -610,23 +626,34 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
               />
             ),
           )}
-          <RegionGroup
-            regions={plan.regions}
-            pricePerSqm={plan.pricePerSqm}
-            folded={openedGroups["区域"] !== true}
-            onToggle={() => setOpenedGroups((prev) => ({ ...prev, 区域: !prev["区域"] }))}
-            onDesignFoyer={() => setDesignOpen(true)}
-          />
+          {variant === "desktop" ? regionGroup : null}
         </div>
 
         <div style={hintStyle}>
-          这里填整屋谈下来的总报价（砖、胶、门、柜都是全屋一件），房间那边填过的钱别在这重复填；报价合计只是计划口径，不并进上面的「已花」。点「区域」那组按房间记进度和花费。
+          这里填整屋谈下来的总报价（砖、胶、门、柜都是全屋一件），房间那边填过的钱别在这重复填；报价合计只是计划口径，不并进上面的「已花」。
+          {variant === "desktop" ? "点「区域」那组按房间记进度和花费。" : null}
         </div>
       </div>
 
       {/* 电器：同一套行和状态机，但单独一张卡——建材装完就固定了，电器搬家能带走，两个数不并 */}
       <div className={cardClass} style={cardStyle}>
-        <CardHead title="🔌 电器" sub={`${sum.appliancePicked}/${sum.applianceNeed} 项已定`} />
+        <CardHead
+          title="🔌 电器"
+          sub={`${sum.appliancePicked}/${sum.applianceNeed} 项已定`}
+          action={
+            // 选型、比价、AI 参数都在家电库里做，这里只留入口
+            <button
+              type="button"
+              className="g-btn"
+              onClick={() => {
+                window.location.hash = "/appliance";
+              }}
+              style={{ padding: "5px 12px", fontSize: 12 }}
+            >
+              家电库 ›
+            </button>
+          }
+        />
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px" }}>
           <Stat label="电器报价" value={wan(sum.applianceWan)} accent="amber" />

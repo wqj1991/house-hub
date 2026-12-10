@@ -293,7 +293,7 @@ export const APPLIANCE_CATEGORIES: ApplianceCategory[] = [
   {
     id: "washer",
     name: "洗衣机",
-    icon: "🧺",
+    icon: "🫧",
     aliases: ["滚筒", "波轮", "洗烘一体", "洗衣设备"],
     oneLiner: "先定排水口和门开方向，再按人口定容量；人多别拿洗烘一体当主力。",
     ask: "请发这个型号的安装图和外廓尺寸；帮我确认门开方向、机器前方要留多少、嵌入柜体后能不能拉出来检修，进水管和角阀放哪一侧。",
@@ -1565,6 +1565,244 @@ export const APPLIANCE_CATEGORIES: ApplianceCategory[] = [
       { group: "尺寸与安装", name: "保修", hint: "整机与电机保修年限，如 整机 3 年 · 电机 5 年" },
     ],
   },
+  {
+    id: "rack",
+    name: "晾衣架",
+    icon: "🧷",
+    aliases: ["晾衣机", "电动晾衣架", "升降晾衣架", "晾衣杆", "阳台晾晒"],
+    oneLiner: "先量阳台净宽和吊顶到地面的高度，再决定电动还是手动；要晒被子就看有没有晾被杆，不是看多几根杆。",
+    ask: "请发安装图和吊顶承重说明；确认机身长度、开孔位置、电源是否要单独接到阳台、遥控器数量、单杆和晾被杆承重分别是多少、有没有遇阻停止和防坠，以及照明/风干是否独立控制。",
+    params: [
+      {
+        name: "阳台尺寸与吊顶",
+        why: "机身比阳台净宽长就装不上，吊顶没做在上面就得改吊顶。",
+        guide: "量铺完砖的净宽（不是毛坯），机身长度至少留 5–10cm 余量；确认吊顶类型和龙骨位置，石膏板裸吊顶要加承重加固，集成吊顶按机型开孔。",
+        level: "gate",
+      },
+      {
+        name: "手动还是电动",
+        why: "电动省力但贵、要留电、坏了好修；手动便宜但晒被子得自己摇。",
+        guide: "阳台常晒被褥、家里有老人选电动；只晒衣服、阳台小选手动伸缩杆或落地架。电动优先选带遇阻停止和断绳防坠的。",
+        level: "core",
+      },
+      {
+        name: "承重",
+        why: "湿棉被一条十几斤，杆子承重不够会弯、会掉。",
+        guide: "看单杆承重（常见 30–35kg）和晾被杆承重，别只看「总承重」；问清是静载还是动态承重，钢丝绳规格和电机扭矩一并要。",
+        level: "core",
+      },
+      {
+        name: "晾被杆与升降行程",
+        why: "没有晾被杆就只能在杆中间搭被子，两头塌；行程不够人够不着。",
+        guide: "双杆 + 可翻转晾被杆最实用；最低下降高度按家里最矮的人伸手够得着定，常见下降到 1.1–1.3m。",
+        level: "core",
+      },
+      {
+        name: "附加功能",
+        why: "照明、风干、烘干、消毒听着好，实际常用的是照明和风干。",
+        guide: "阳台没主灯的，照明是刚需；南方回南天/无窗阳台，风干值得加；烘干功率有限别当烘干机用；紫外线消毒大多是噱头。",
+        level: "plus",
+      },
+      {
+        name: "电源与走线",
+        why: "等到装的时候才发现阳台没插座，只能拉明线。",
+        guide: "220V · 10A，吊顶上方留线；别直接接吊灯线（开关一关就没电、线径也可能不够）；带烘干/风干的功率更大，单独回路更稳。",
+        level: "gate",
+      },
+      {
+        name: "电机与安全",
+        why: "晾衣架天天升降，电机和防坠是寿命关键，坏一次全家手摇。",
+        guide: "直流电机比交流安静；认 3C、遇阻停止、断绳防坠；国产杂牌 300 元以下慎买。",
+        level: "core",
+      },
+    ],
+    pitfalls: [
+      "机身比阳台净宽长，装上去顶到墙。",
+      "石膏板吊顶没加固，机器连龙骨一起坠。",
+      "没留电，只能从吊灯拉明线。",
+      "没有晾被杆，晒被子只能搭在两根杆中间。",
+      "只看总承重不看单杆，湿被子一压就弯。",
+    ],
+    prep: [
+      "吊顶前定好机身长度和开孔位置，加龙骨加固。",
+      "吊顶内预留 220V 电源线，带烘干/风干单独回路。",
+      "确认阳台是否有地漏/坡度，风干滴水别往楼下渗。",
+      "按最矮使用者身高核最低下降高度。",
+    ],
+    budget: [
+      { label: "入门", range: "200–600 元", note: "手动伸缩杆 / 基础双杆，小阳台够用。" },
+      { label: "主流", range: "600–1500 元", note: "电动升降 + 照明 + 遇阻停止、晾被杆。" },
+      { label: "进阶", range: "1500–3500 元", note: "带风干/烘干、直流电机、一体化阳台方案。" },
+    ],
+    specRows: [
+      { group: "基本信息", name: "类型", hint: "手动伸缩杆 / 手动升降 / 电动升降 / 落地架", vocab: ["手动伸缩杆", "手动升降", "电动升降", "落地架"] },
+      { group: "基本信息", name: "杆数与晾被杆", hint: "如 双杆 + 可翻转晾被杆；单杆写 单杆无晾被杆" },
+      { group: "基本信息", name: "机身长度", hint: "如 1.8m（阳台净宽至少要留 5–10cm 余量）" },
+      { group: "性能", name: "单杆承重", hint: "如 35kg（别把总承重当单杆承重）" },
+      { group: "性能", name: "晾被杆承重", hint: "如 20kg；无晾被杆写 无" },
+      { group: "性能", name: "升降行程", hint: "如 下降到 1.2m（按最矮使用者身高核）" },
+      { group: "性能", name: "电机类型", hint: "直流 / 交流 / 无电机；写清是否带遇阻停止" },
+      { group: "性能", name: "附加功能", hint: "照明 / 风干 / 烘干 / 消毒，列具体功能与功率" },
+      { group: "尺寸与安装", name: "吊顶净高要求", hint: "机身上方需要预留的高度，如 ≥120mm" },
+      { group: "尺寸与安装", name: "吊顶承重要求", hint: "如 石膏板吊顶需加承重加固 / 可直接挂集成吊顶龙骨" },
+      { group: "尺寸与安装", name: "电源要求", hint: "如 220V · 10A，吊顶内预留；带烘干/风干说明功率" },
+      { group: "尺寸与安装", name: "保修", hint: "整机与电机保修年限，如 整机 2 年 · 电机 5 年" },
+    ],
+  },
+  {
+    id: "shower",
+    name: "花洒",
+    icon: "💦",
+    aliases: ["淋浴花洒", "恒温花洒", "淋浴套装", "顶喷", "淋浴器"],
+    oneLiner: "先看热水器和冷水管距（15cm）再选恒温不恒温；恒温阀芯怕燃气小流量，别一股脑上。",
+    ask: "请确认这款是否适配我家热水器（燃气/电/容积式）、冷热水管距是否 15cm、进出水口预留高度；给出顶喷尺寸、出水模式、阀芯材质、最低启动水压和保修年限。",
+    params: [
+      {
+        name: "热水器匹配",
+        why: "恒温花洒配燃气小流量/太阳能会频繁熄火或温度乱跳，买了用不上。",
+        guide: "燃气（尤其 13L 以下）慎选恒温；容积式电热水器最稳；太阳能、即热式要看最低启动流量。不确定就买带恒温锁的普通款，靠热水器自己稳压。",
+        level: "gate",
+      },
+      {
+        name: "管距与预留高度",
+        why: "国内冷热水口标准中心距 15cm，偏差装不上或得改管。",
+        guide: "量实际管距和水平高度差，偏差超 1cm 需要偏心接头；出水口中心离地 90–110cm，顶喷位置按身高定（别装太低撞头）。",
+        level: "gate",
+      },
+      {
+        name: "水压与增压",
+        why: "老小区/顶楼水压不足，顶喷大淋浴头反而出水更细。",
+        guide: "确认入户水压（≥0.1MPa 够用），嫌小再加增压泵，别指望花洒自带「增压」把水压变高；顶喷越大越吃水压。",
+        level: "core",
+      },
+      {
+        name: "阀芯与材质",
+        why: "阀芯决定恒温精度和寿命，铜/不锈钢主体决定用几年会不会漏。",
+        guide: "陶瓷阀芯 + 全铜主体优先；恒温款看石蜡阀芯、有没有防烫限位和冷水断供保护；电镀层认 24h 盐雾测试。",
+        level: "core",
+      },
+      {
+        name: "顶喷与出水模式",
+        why: "顶喷尺寸和安装高度决定淋浴体验，花哨模式大多只用一种。",
+        guide: "顶喷 200–250mm 够用，超大顶喷吃水压；手持花洒看有没有可调的柔水/按摩档；软管防缠绕比多模式实用。",
+        level: "core",
+      },
+      {
+        name: "安装与保修",
+        why: "暗装改明装要砸墙，保修短坏了整组换。",
+        guide: "明装优先（好换），想做暗装必须水电阶段就定型号；主机保修 3–5 年、阀芯 5 年以上更稳。",
+        level: "plus",
+      },
+    ],
+    pitfalls: [
+      "恒温花洒配小流量燃气热水器，温度乱跳。",
+      "冷热水管距不是 15cm，装不上只能改管。",
+      "只看「增压」噱头，水压不足还是细水流。",
+      "顶喷装太低，个子高的一抬头就撞。",
+      "暗装花洒没提前定型号，水电做完没法改。",
+    ],
+    prep: [
+      "水电阶段定冷热水口位置，中心距 15cm、出水口离地 90–110cm。",
+      "确认热水器类型和容量，再决定要不要恒温。",
+      "暗装款必须水电阶段就定型号并预埋阀体。",
+      "顶楼/老小区先测水压，必要时留增压泵位置和电源。",
+    ],
+    budget: [
+      { label: "入门", range: "300–800 元", note: "全铜明装、手持 + 顶喷，满足基本使用。" },
+      { label: "主流", range: "800–2000 元", note: "恒温阀芯、大顶喷、防烫限位。" },
+      { label: "进阶", range: "2000–6000 元", note: "进口阀芯、暗装、恒温 + 大流量顶喷。" },
+    ],
+    specRows: [
+      { group: "基本信息", name: "类型", hint: "恒温 / 普通（冷热混水） / 暗装 / 明装", vocab: ["恒温", "普通", "暗装", "明装"] },
+      { group: "基本信息", name: "适配热水器", hint: "燃气 / 储水式电热水器 / 太阳能 / 即热式，写清注意事项" },
+      { group: "基本信息", name: "管距要求", hint: "如 冷热水中心距 15cm（偏差需偏心接头）" },
+      { group: "性能", name: "阀芯材质", hint: "陶瓷阀芯 / 石蜡恒温阀芯，写清品牌与寿命" },
+      { group: "性能", name: "主体材质", hint: "全铜 / 不锈钢 / 铜镀铬，写清电镀工艺" },
+      { group: "性能", name: "顶喷尺寸", hint: "如 250mm 圆形；无顶喷写 无" },
+      { group: "性能", name: "出水模式", hint: "手持几档、是否有柔水/按摩/雨淋，列具体模式" },
+      { group: "性能", name: "最低启动水压", hint: "如 0.05MPa（老小区/顶楼尤其要看）" },
+      { group: "尺寸与安装", name: "安装方式", hint: "明装 / 暗装（暗装需水电阶段预埋阀体）" },
+      { group: "尺寸与安装", name: "出水口预留高度", hint: "如 离地 90–110cm，顶喷安装高度按身高定" },
+      { group: "尺寸与安装", name: "保修", hint: "主体与阀芯保修年限，如 主体 5 年 · 阀芯 5 年" },
+    ],
+  },
+  {
+    id: "door",
+    name: "门",
+    icon: "🚪",
+    aliases: ["木门", "室内门", "静音门", "卧室门", "合金门", "卫生间门"],
+    oneLiner: "先把门洞和墙厚量准（误差 5mm 就装不进），再定芯材和五金；静音靠密封条和锁体，不靠门板加厚。",
+    ask: "请确认按我家门洞（宽×高×墙厚）能不能做，门套是单包还是双包、含不含安装和发泡胶；给出芯材、门扇厚度、五金品牌、合页数量、密封条与静音锁体规格，以及质保年限和变形保修条件。",
+    params: [
+      {
+        name: "门洞与墙厚",
+        why: "门洞量错 5mm 就装不进或者留大缝，墙厚决定门套是单包还是双包。",
+        guide: "量铺完地面后的净高净宽（不是毛坯），门洞左右上下各取三点取最小值；墙厚分单包（一侧有墙垛）和双包（两侧都有）；门扇净宽按「洞口宽 − 门套 − 缝」核，别只看标称尺寸。",
+        level: "gate",
+      },
+      {
+        name: "芯材与门扇",
+        why: "空心蜂窝纸隔音差、容易变形；实木复合稳定性最好，纯实木贵且易开裂。",
+        guide: "实木复合（多层板 + 实木芯）是主流；桥洞力学板隔音好但怕潮；卫生间选防潮的合金门或铝木门；门扇厚度 40–50mm，越厚越重、五金要求越高。",
+        level: "core",
+      },
+      {
+        name: "隔音与密封",
+        why: "卧室门隔音差，客厅说话全听得见；「静音门」多数只是加了密封条。",
+        guide: "看三面密封条 + 门底自动升降密封条 + 静音锁体（斜舌 + 磁吸）；隔音实测看 Rw 值（30dB 以上才算安静），别只看宣传的「降噪 40 分贝」。",
+        level: "core",
+      },
+      {
+        name: "五金与锁具",
+        why: "门坏基本都坏在五金，合页松动门扇下沉、锁体卡涩。",
+        guide: "合页数量按门重（标准门 3 个，重型 4 个），选不锈钢/锌合金品牌件；锁体认静音磁吸、锁芯 B 级以上；把手和锁分开买更容易配风格。",
+        level: "core",
+      },
+      {
+        name: "门套与安装",
+        why: "门套材质和安装方式决定收口好不好看、以后会不会开裂。",
+        guide: "门套与门扇同材质最稳；单包/双包按墙垛定；安装用发泡胶 + 膨胀螺丝，装完要能微调；问清含不含拆旧、打胶、五金安装。",
+        level: "core",
+      },
+      {
+        name: "表面工艺与颜色",
+        why: "免漆板便宜但磕碰难补，烤漆好看但怕划；颜色要跟踢脚线、柜门对上。",
+        guide: "免漆（三聚氰胺/PP）耐用便宜；烤漆质感好但修补难；开放漆显木纹、要勤打理；下单前拿色卡对柜门和踢脚线，照片色差很大。",
+        level: "plus",
+      },
+    ],
+    pitfalls: [
+      "按毛坯门洞下单，铺完地砖装不进。",
+      "墙厚量错，门套单包双包选反。",
+      "「静音门」只加密封条，隔音没变。",
+      "合页数量不够，门扇用两年就下沉。",
+      "门套和门扇不同材质，冷暖收缩后开裂。",
+    ],
+    prep: [
+      "地面铺装完成面定下来之后再复尺门洞。",
+      "确认墙垛宽度，单包还是双包提前定。",
+      "卫生间门优先防潮材质，留好门底通风缝。",
+      "门与柜门/踢脚线颜色先对色卡。",
+    ],
+    budget: [
+      { label: "入门", range: "800–1300 元", note: "免漆实木复合门 + 基础五金，出租/次卧够用。" },
+      { label: "主流", range: "1300–2500 元", note: "免漆/烤漆 + 静音锁体 + 三面密封条。" },
+      { label: "进阶", range: "2500–5000 元", note: "实木复合重门、进口五金、隐形门/极窄边框。" },
+    ],
+    specRows: [
+      { group: "基本信息", name: "类型", hint: "实木复合门 / 免漆门 / 纯实木门 / 铝木门 / 合金门", vocab: ["实木复合门", "免漆门", "纯实木门", "铝木门", "合金门"] },
+      { group: "基本信息", name: "适用空间", hint: "卧室 / 卫生间 / 厨房 / 阳台（卫生间要防潮）" },
+      { group: "基本信息", name: "门扇厚度", hint: "如 45mm（越厚越重，五金要求越高）" },
+      { group: "性能", name: "芯材", hint: "实木芯 / 桥洞力学板 / 蜂窝纸 / 多层板，写清填充方式" },
+      { group: "性能", name: "隔音", hint: "如 Rw 32dB；只写「静音」不算，要有实测值" },
+      { group: "性能", name: "密封条", hint: "三面密封 / 加门底自动升降密封条" },
+      { group: "性能", name: "五金", hint: "合页数量与品牌、静音锁体、锁芯等级（B 级以上）" },
+      { group: "尺寸与安装", name: "门洞要求", hint: "如 宽×高×墙厚 = 800×2000×240mm（按完工净尺寸核）" },
+      { group: "尺寸与安装", name: "门套", hint: "单包 / 双包，是否与门扇同材质" },
+      { group: "尺寸与安装", name: "安装包含", hint: "是否含安装、发泡胶、拆旧、五金安装" },
+      { group: "尺寸与安装", name: "保修", hint: "变形/开胶/五金保修年限，如 门体 5 年 · 五金 2 年" },
+    ],
+  },
 ];
 
 export function findApplianceCategory(id: string): ApplianceCategory | undefined {
@@ -1639,6 +1877,8 @@ export interface ApplianceIdentity {
 export interface ApplianceParameterSheet {
   title: string;
   overview: string;
+  /** AI 给的参考到手价区间（如「4500–5500 元」）；真正买的价钱由用户自己填，这里只做参考 */
+  refPrice: string;
   /** AI 从一句话里认出来的名称/品牌/系列/型号 */
   identity: ApplianceIdentity;
   params: ApplianceParameterRow[];
@@ -1675,6 +1915,8 @@ export const applianceIdentitySchema = z.object({
 export const applianceSheetSchema = z.object({
   title: z.string().default(""),
   overview: z.string().default(""),
+  /** AI 参考到手价区间；旧数据没有这个字段，默认空字符串 */
+  refPrice: z.string().default(""),
   identity: applianceIdentitySchema.default({ name: "", brand: "", series: "", model: "" }),
   params: z.array(applianceParamRowSchema).default([]),
   missing: z.array(z.string()).default([]),
@@ -1694,10 +1936,14 @@ export const appliancePickSchema = z.object({
   series: z.string().default(""),
   /** 完整型号（如 BCD-501WGHFD14S8U1）；手填时可以留空 */
   model: z.string().default(""),
-  /** 到手价，写文本（"4599 元 / 国补后 3999"）比数字更好用 */
+  /** 到手价，用户自己填，写文本（"4599 元 / 国补后 3999"）比数字更好用 */
   price: z.string().default(""),
+  /** AI 参考价区间，跟 sheet.refPrice 同步存一份，没参数表也能看 */
+  refPrice: z.string().default(""),
   /** 备注：适合谁、为什么留着、哪家店 */
   note: z.string().default(""),
+  /** 产品图地址（电商抓的，或用户自己贴的）；空就是没图，列表用品类图标兄位置 */
+  image: z.string().default(""),
   source: z.enum(["manual", "ai"]).default("manual"),
   /** AI 补的参数表；没补过就是 null */
   sheet: applianceSheetSchema.nullable().default(null),
@@ -1716,16 +1962,180 @@ export function emptyAppliancePicks(): AppliancePicksDoc {
   return { picks: [] };
 }
 
+/* ------------------------------------------------------------------ *
+ * 参数库（数据库）：凡是查过的型号参数都往这儿放一份，不带到手价和备注。
+ * 「我选的家电」是从库里挑出来要买的那几台；库只负责「这台机器长什么样」，
+ * 所以查过但没选中的型号也留在库里，下次同一个型号直接命中，不再调 AI。
+ * ------------------------------------------------------------------ */
+
+export const applianceLibraryItemSchema = z.object({
+  id: z.string().min(1),
+  categoryId: z.string().min(1),
+  name: z.string().min(1),
+  brand: z.string().default(""),
+  series: z.string().default(""),
+  model: z.string().default(""),
+  /** AI 给的参考到手价区间，只做参考 */
+  refPrice: z.string().default(""),
+  /** 产品图地址：同一个型号只要抓过一次，以后直接从库里带出来 */
+  image: z.string().default(""),
+  source: z.enum(["manual", "ai"]).default("ai"),
+  /** 库里必有参数表——没有参数的空壳没有入库的理由 */
+  sheet: applianceSheetSchema,
+  createdAt: z.string().default(""),
+});
+
+export const applianceLibrarySchema = z.object({
+  items: z.array(applianceLibraryItemSchema).default([]),
+});
+
+export type ApplianceLibraryItem = z.infer<typeof applianceLibraryItemSchema>;
+export type ApplianceLibraryDoc = z.infer<typeof applianceLibrarySchema>;
+
+export function emptyApplianceLibrary(): ApplianceLibraryDoc {
+  return { items: [] };
+}
+
+/** 库内去重键：同品类 + 同型号（没型号就按名称），抹平写法差异。 */
+export function libraryItemKey(item: {
+  categoryId: string;
+  model?: string;
+  name: string;
+}): string {
+  return item.categoryId + "|" + searchKey(item.model || item.name);
+}
+
+/** 从型号模板新建独立的待选条目，到手价和备注留空。 */
+export function libraryItemToPick(item: ApplianceLibraryItem): AppliancePick {
+  return {
+    id: crypto.randomUUID(),
+    categoryId: item.categoryId,
+    name: item.name,
+    brand: item.brand,
+    series: item.series,
+    model: item.model,
+    price: "",
+    refPrice: item.refPrice || item.sheet.refPrice || "",
+    note: "",
+    image: item.image,
+    source: item.source,
+    sheet: item.sheet,
+    createdAt: new Date().toISOString(),
+  };
+}
+
+/** 把一串文本搜成可比对的键：大小写、空格、连字符、全角括号都抹平。 */
+export function searchKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[（(）)]/g, "")
+    .replace(/[\s\-_/·.、]/g, "");
+}
+
+/**
+ * 库里搜一台：先按型号精确命中，再按「名称 / 品牌+型号 / 系列+型号」互相包含。
+ * 模型 / 用户手写的型号里常混空格和连字符，所以一律走 searchKey 抹平后比。
+ * 命中就复用库里已有的参数表，不再白跑一趟 AI。
+ */
+type LibraryLike = {
+  categoryId: string;
+  name: string;
+  brand: string;
+  series: string;
+  model: string;
+  sheet?: ApplianceSheetDto | null;
+};
+
+/**
+ * 用户写的一句话拆成几个关键词（美的 / 熊墩墩 / 620l / 冰箱），每个都抹平后比。
+ * 全中才算命中——只中一个“冰箱”不算，不然搜什么都命中。
+ */
+function queryTokens(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/[\s,，、/\u3001]+/)
+    .map((token) => searchKey(token))
+    .filter((token) => token.length >= 2);
+}
+
+export function findLibraryMatch<T extends LibraryLike>(
+  items: T[],
+  categoryId: string | null,
+  query: string,
+): T | undefined {
+  const q = searchKey(query);
+  if (q.length < 2) return undefined;
+  const tokens = queryTokens(query);
+  const pool = items.filter((item) => !categoryId || item.categoryId === categoryId);
+  const exact = pool.find((item) => item.model && searchKey(item.model) === q);
+  if (exact) return exact;
+  const scored = pool
+    .map((item) => {
+      const keys = [item.model, item.name, [item.brand, item.model].filter(Boolean).join(" "), [item.series, item.model].filter(Boolean).join(" ")]
+        .map(searchKey)
+        .filter((key) => key.length >= 3);
+      const hay = keys.join("|");
+      // 名字写得不一样但关键词全中（「美的 熊墩墩 620L 冰箱」vs「美的 熊墩墩 620L 对开门冰箱」）也算同一台
+      const tokenHit = tokens.length >= 2 && tokens.every((token) => hay.includes(token));
+      // 只输两个字（「冰箱」）就别拿包含关系乱配，不然搜什么都命中第一台
+      const looseHit = q.length >= 4 && keys.some((key) => key.includes(q) || q.includes(key));
+      const hit = tokenHit || looseHit;
+      return hit ? { item, weight: item.sheet ? 2 : 1 } : null;
+    })
+    .filter((entry): entry is { item: T; weight: number } => Boolean(entry))
+    .sort((a, b) => b.weight - a.weight);
+  return scored[0]?.item;
+}
+
+/** 只看「我选的家电」时用；两者搜索规则一样。 */
+export function findPickInLibrary(
+  picks: AppliancePick[],
+  categoryId: string | null,
+  query: string,
+): AppliancePick | undefined {
+  return findLibraryMatch(picks, categoryId, query);
+}
+
+/** 查参数时先翻参数库。 */
+export function findLibraryHit(
+  items: ApplianceLibraryItem[],
+  categoryId: string | null,
+  query: string,
+): ApplianceLibraryItem | undefined {
+  return findLibraryMatch(items, categoryId, query);
+}
+
+/** 从用户写的价钱里抠出第一个数字（"国补后 3999 元" → 3999），算合计用。 */
+export function pickPriceValue(price: string): number {
+  const match = price.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(万)?/);
+  if (!match) return 0;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) return 0;
+  return match[2] ? value * 10000 : value;
+}
+
+/** 家电库合计：只算用户自己填的价，AI 参考价不参与。 */
+export function sumPickPrices(picks: AppliancePick[]): number {
+  return picks.reduce((sum, pick) => sum + pickPriceValue(pick.price), 0);
+}
+
 /** 对比表：把几台机器的参数按「分组 + 参数名」对齐，缺的留空。 */
 export function buildCompareRows(picks: AppliancePick[]): Array<{ group: string; name: string; values: string[] }> {
+  return buildCompareRowsBySheets(picks.map((pick) => pick.sheet));
+}
+
+/** 同上，但直接吃参数表——PK 弹层里两台刚查出来的机器还没有 pick 也能先对比。 */
+export function buildCompareRowsBySheets(
+  sheets: Array<ApplianceParameterSheet | null | undefined>,
+): Array<{ group: string; name: string; values: string[] }> {
   const order: string[] = [];
   const table = new Map<string, { group: string; name: string; values: string[] }>();
-  picks.forEach((pick, index) => {
-    for (const row of pick.sheet?.params ?? []) {
+  sheets.forEach((sheet, index) => {
+    for (const row of sheet?.params ?? []) {
       const key = `${row.group}\u0000${row.name}`;
       let entry = table.get(key);
       if (!entry) {
-        entry = { group: row.group || "参数", name: row.name, values: picks.map(() => "") };
+        entry = { group: row.group || "参数", name: row.name, values: sheets.map(() => "") };
         table.set(key, entry);
         order.push(key);
       }

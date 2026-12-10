@@ -68,36 +68,33 @@ export function MeScreen() {
         <AccountIdentity />
         <AccountEntry />
       </div>
-      <FlowSettingsCard mobile />
-      <div className="me-group-card" style={{ padding: '14px 18px' }}>
-        <div style={{ fontSize: 16, fontWeight: 800, marginBottom: 12 }}>视觉主题底膜 (点击即时生效)</div>
+      <div className="me-group-card me-theme-panel">
+        <h2 className="me-card-heading">主题与背景</h2>
         <div className="theme-selector-grid">
           {THEMES.map((theme) => (
-            <div key={theme.key} className="theme-card" data-tone-pick={theme.key}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div className="theme-info">
-                  <strong>{theme.name}</strong>
-                  <span>{theme.desc}</span>
-                </div>
-                <div className="theme-preview-dots">
-                  {theme.dots.map((dot) => (
-                    <div key={dot} className="theme-dot" style={{ background: dot }}></div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <button type="button" key={theme.key} className="theme-card" data-tone-pick={theme.key}>
+              <span className="theme-preview-dots" aria-hidden="true">
+                {theme.dots.map((dot) => (
+                  <span key={dot} className="theme-dot" style={{ background: dot }} />
+                ))}
+              </span>
+              <span className="theme-info">
+                <strong>{theme.name}</strong>
+                <span>{theme.desc}</span>
+              </span>
+            </button>
           ))}
         </div>
         <ToneBackdropSetting variant="mobile" />
       </div>
       <div className="me-group-card">
+        <h2 className="me-card-heading">通勤与收入</h2>
         <CommuteSummaryRow variant="mobile" state={commute.state} onOpen={commute.openDetail} />
-      </div>
-      <div className="me-group-card">
         <IncomeSummaryRow variant="mobile" state={income.state} onOpen={income.openDetail} />
       </div>
-      <div className="me-section-title">决策口径与隐私</div>
+      <FlowSettingsCard mobile />
       <div className="me-group-card">
+        <h2 className="me-card-heading">决策口径与隐私</h2>
         <div className="me-row">
           <div className="me-row-left">
             <div className="me-row-icon">
@@ -107,7 +104,7 @@ export function MeScreen() {
           </div>
           <div className="me-row-right">
             <div className="me-setting-pill">
-              <span>小区门到工位门 ▼</span>
+              <span>小区门到工位门</span>
             </div>
           </div>
         </div>
@@ -120,7 +117,7 @@ export function MeScreen() {
           </div>
           <div className="me-row-right">
             <div className="me-setting-pill">
-              <span>城六区外 3区 ▼</span>
+              <span>城六区外 3 区</span>
             </div>
           </div>
         </div>
@@ -136,7 +133,6 @@ export function MeScreen() {
           </div>
           <div className="me-row-right">
             <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>已启用</span>
-            <svg viewBox="0 0 24 24" style={{ width: 16, height: 16, stroke: 'var(--text-dim)', strokeWidth: 2, fill: 'none' }}><polyline points="9 18 15 12 9 6" /></svg>
           </div>
         </div>
       </div>

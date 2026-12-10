@@ -23,6 +23,7 @@ import { incomeRoutes } from "./routes/income";
 import { foyerDesignRoutes } from "./routes/foyerDesign";
 import { applianceAiRoutes } from "./routes/ai";
 import { appliancePickRoutes } from "./routes/appliancePicks";
+import { applianceImageRoutes } from "./routes/appliancesImages";
 import { communityRoutes } from "./routes/communities";
 import { newProjectRoutes } from "./routes/newProjects";
 import { ruleRoutes } from "./routes/rules";
@@ -49,9 +50,9 @@ app.use("*", async (c, next) => {
   log.info({ method: c.req.method, path: c.req.path, status: c.res.status, ms: Date.now() - started }, "http");
 });
 
-// 同源部署走 openresty，不经过 CORS；这里只给本机 / 局域网直连调试留门。
-// 只回显本机与内网来源：反射任意来源等于让任何网页都能带凭证打这台机器。
-const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
+// 同源网页不经过 CORS；App 的 WebView 使用 tauri.localhost，本机 / 内网用于调试。
+// 精确限制来源，不能反射任意网站的凭证请求。
+const LOCAL_ORIGIN = /^https?:\/\/(tauri\.localhost|localhost|127\.0\.0\.1|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?$/;
 app.use(
   "*",
   cors({
@@ -77,6 +78,7 @@ routes.route("/", incomeRoutes(db));
 routes.route("/", foyerDesignRoutes(db));
 routes.route("/", applianceAiRoutes(db, cfg, log));
 routes.route("/", appliancePickRoutes(db));
+routes.route("/", applianceImageRoutes());
 routes.route("/", commuteRoutes(db));
 routes.route("/", geoRoutes(db, { key: cfg.amapKey, city: cfg.amapCity }));
 routes.route("/", shuttleRoutes(db, { key: cfg.amapKey, city: cfg.amapCity }));

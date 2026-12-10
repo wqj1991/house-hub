@@ -230,7 +230,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
   // 卡片规格跟其它菜单对齐：glass 卡 + 18px 22px 内边距（手机端窄一档）
   const cardStyle: CSSProperties =
     variant === "mobile"
-      ? { padding: "16px 18px", borderRadius: 24, display: "flex", flexDirection: "column", gap: 12 }
+      ? { padding: "16px 18px", display: "flex", flexDirection: "column", gap: 12 }
       : { padding: "18px 22px", borderRadius: 18, display: "flex", flexDirection: "column", gap: 12 };
 
   // 周边：换类别 / 换半径 / 家坐标变了都重查，旧请求直接 abort
@@ -351,9 +351,9 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
       )}
 
       {/* 一、房子信息：自己这套的身份 */}
-      <div className={cardClass} style={cardStyle}>
+      <div className={variant === "mobile" ? `${cardClass} house-mobile-card` : cardClass} style={cardStyle}>
         <CardHead
-          title={"🏠 房子信息"}
+          title={variant === "mobile" ? house.name || "房子信息" : "🏠 房子信息"}
           sub={plate || "还没填门牌"}
           action={
             <button className="g-btn" style={{ padding: "4px 12px", fontSize: 12 }} onClick={() => setEditing({ ...house })}>
@@ -361,7 +361,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
             </button>
           }
         />
-        <div className="kpi-row">
+        <div className={variant === "mobile" ? "house-mobile-facts" : "kpi-row"}>
           {planAt >= 0 ? (
             <button
               type="button"
@@ -411,8 +411,12 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
             </div>
           </div>
         </div>
-        <Row label="小区" value={house.name || "—"} />
-        <Row label="楼栋 / 单元 / 房号" value={plate || "—"} />
+        {variant === "desktop" ? (
+          <>
+            <Row label="小区" value={house.name || "—"} />
+            <Row label="楼栋 / 单元 / 房号" value={plate || "—"} />
+          </>
+        ) : null}
         <Row label="买入日期" value={house.buyDate || "—"} />
         {house.note && <Row label="备注" value={house.note} />}
       </div>

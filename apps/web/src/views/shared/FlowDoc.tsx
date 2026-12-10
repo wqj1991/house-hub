@@ -405,7 +405,8 @@ function FlowBoard({ mobile }: { mobile: boolean }) {
 
   return (
     <div className={mobile ? "flow-doc is-mobile" : "flow-doc"}>
-      <div className={cardClass(mobile) + " flow-hero"}>
+      <div className={mobile ? "flow-overview" : cardClass(false) + " flow-hero"}>
+        <div className={mobile ? cardClass(true) + " flow-hero" : "flow-overview-inline"}>
         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--accent-cyan)", marginBottom: 6 }}>
           北京新房 · 大兴 / 五环外口径 · 夫妻共同署名
         </div>
@@ -453,9 +454,10 @@ function FlowBoard({ mobile }: { mobile: boolean }) {
           ))}
         </div>
 
-        <div className={"flow-online-board flow-online-board--in-hero" + (onlineOpen ? " is-open" : "")}>
+        </div>
+        <div className={"flow-online-board " + (mobile ? cardClass(true) : "flow-online-board--in-hero") + (onlineOpen ? " is-open" : "")}>
           <div className="flow-online-board-head">
-            <div className="flow-block-title">能网办的都网办（9 步的线上/线下分界）</div>
+            <div className="flow-block-title">{mobile ? "线上与线下办理" : "能网办的都网办（9 步的线上/线下分界）"}</div>
             <button
               type="button"
               className="flow-online-toggle"

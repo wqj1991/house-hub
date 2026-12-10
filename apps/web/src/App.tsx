@@ -30,7 +30,6 @@ const NAV_TO_SCREEN: Record<string, string> = {
   renovation: "zx",
   appliance: "jd",
   flow: "fl",
-  money: "my",
   compare: "cm",
   components: "cp",
   profile: "me",
@@ -49,7 +48,6 @@ const SCREEN_TO_NAV: Record<string, string> = {
   zx: "renovation",
   jd: "appliance",
   fl: "flow",
-  my: "money",
   cm: "compare",
   me: "profile",
 };
@@ -73,7 +71,11 @@ export function App() {
   // 底膜卡片的高亮必须跟当前底膜一致：桌面「我的」视图按需挂载，切换视图后要重新同步一次
   useLayoutEffect(() => {
     document.querySelectorAll<HTMLElement>("[data-tone-pick]").forEach((card) => {
-      card.classList.toggle("is-active", card.dataset.tonePick === tone);
+      const active = card.dataset.tonePick === tone;
+      card.classList.toggle("is-active", active);
+      if (card instanceof HTMLButtonElement) {
+        card.setAttribute("aria-pressed", String(active));
+      }
     });
   }, [tone, view]);
 

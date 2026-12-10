@@ -55,6 +55,12 @@ export const ApiRoutes = {
   foyerDesign: "/foyer-design",
   /** 家电选购 · 待选清单：按品类存的候选机型 + AI 补的参数表，整份读写 */
   appliancePicks: "/appliance/picks",
+  /** 家电参数库（数据库）：查过的型号参数都存这儿，跟「我选的家电」分开 */
+  applianceLibrary: "/appliance/library",
+  /** 家电产品图：按型号去电商搜图，返回候选列表（不落盘，选了之后由前端存进 picks / 库） */
+  applianceImages: "/appliance/images",
+  /** 家电图片代理：电商图靠 referer 防盗链，直接 <img> 会被拦，这里服务端转一手 */
+  applianceImage: "/appliance/image",
   /** 家电选购 · AI 推荐排名：需求 → 3–5 个方案，服务端调模型 */
   applianceAdvice: "/ai/appliance/advice",
   /** 家电选购 · AI 补参数：品牌/型号 → 完整参数表 */

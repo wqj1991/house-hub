@@ -411,6 +411,7 @@ function normalizeParameterSheet(
   return {
     title: safeTitle,
     overview: str(doc.overview) || str(doc.summary) || "",
+    refPrice: str(doc.refPrice) || str(doc.priceRange) || str(doc.price) || "",
     identity,
     params,
     missing: strList(doc.missing ?? doc.todo, 3),
@@ -543,7 +544,8 @@ const PARAM_SYSTEM = `你是「house-hub 家电选购」的规格整理助手。
 规则：
 1. 只输出一个 JSON 对象，不要 Markdown、不要代码块、不要解释。
 2. identity 四个字段都必须输出，一个都不许留空：name（产品名，中文人话：品牌 + 系列/容量特征 + 品类，如「海尔 山茶花 501L 十字对开门冰箱」，不要原样复读用户输入）、brand（品牌）、series（系列名，如 山茶花 / 熊墩墩 / 大薄荷600max）、model（完整型号，如 BCD-501WGHFD14S8U1）。用户那句话里出现了品牌就必须填 brand（「格力 云锦三代」→ brand 格力）；系列、型号实在认不出来时，宁可给最接近的候选也不要空着，且绝不要把品牌、型号写进 series。
-3. 品牌以用户输入为准，绝对不要替换成别的品牌。
+3. 品牌以用户输入为准：用户写了「海尔」就填 海尔，不要换成相近品牌；用户只给了字母代号（如 BCD-501WGHFD14S8U1）时，按真实产品补全品牌。
+3.5. refPrice 写这台机器现在的电商到手参考价，给区间（如「4500–5500 元」），不编精确到个位的价、不假装查过实时价；末尾不用加「仅供参考」，界面会自己标。
 4. params 就是商品详情页的规格表。底稿里给了 specRows 清单时，必须照清单逐行输出：group 和 name 一字不改、顺序不乱、不许合并、不许省略、不许换说法；清单之外的真实规格可以补在对应分组的末尾，但绝不能拿别的行替换清单行。没有 specRows 的品类按 8–12 行（最多 3 组：基本信息 / 性能 / 尺寸与安装）写，宁可少写几行也不能整表空缺。
 5. 清单里的行一行都不许跳过：查不到的字段也要保留那一行，value 直接写「未标注」（是/否类字段写「不支持」或「未标注」）。整表行数不得少于清单行数；没有清单的品类整表不得少于 8 行，不确定的通用规格（尺寸、净重、保修、额定电压/频率等）按行业常规写出来。不要写「需核对」「建议」「以实物为准」这类空话。
 5.1 除菌类字段要写清是「主动除菌」还是「被动抗菌」以及具体技术名（如 主动除菌 · DEO 净味）；制冰要写清是手动冰盒还是自动制冰、是否需接水或自带水箱；循环系统写清单/双/三系统，并单独一行写冷藏冷冻是否独立风道。
@@ -641,6 +643,7 @@ export function applianceAiRoutes(db: Db, cfg: ChatConfig, log: Logger) {
           },
           title: `${category.name}参数档案：${header}`,
           overview: "2–3 句话说明这个品牌/型号的定位和适合人群",
+          refPrice: "参考到手价区间，如「4500–5500 元」",
           params: [
             {
               group: "分组名：用参数底稿 specRows 里的 group；没有清单时才用 基本信息 / 性能 / 尺寸与安装",

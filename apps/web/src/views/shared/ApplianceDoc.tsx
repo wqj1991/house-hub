@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { useDialogLock } from "@/lib/dialogLock";
+import {
+  type PointerEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { CopyPlus, Download, GripVertical, Library, Plus } from "lucide-react";
 import { CardHead, hintStyle } from "@/components/DocCard";
 import {
   APPLIANCE_CATEGORIES,
@@ -8,53 +14,67 @@ import {
   APPLIANCE_PARAM_LEVEL_ORDER,
   buildCompareRows,
   findApplianceCategory,
+  libraryItemKey,
+  libraryItemToPick,
+  pickPriceValue,
+  sumPickPrices,
   type ApplianceAdvice,
   type ApplianceAdviceItem,
   type ApplianceCategory,
+  type ApplianceLibraryItem,
   type ApplianceParamLevel,
-  type ApplianceParameterRow,
   type ApplianceParameterSheet,
   type AppliancePick,
 } from "@house/core";
 import {
+  fetchApplianceLibrary,
   fetchAppliancePicks,
+  putApplianceLibrary,
   putAppliancePicks,
   requestApplianceAdvice,
   requestApplianceParameters,
 } from "@/lib/applianceApi";
 import { humanError } from "@/lib/serverClient";
 import { showToast } from "@/lib/toast";
+import { applianceImageQuery } from "@/lib/applianceImage";
+import { createApplianceListImage } from "@/lib/applianceListImage";
+import { AddApplianceDialog } from "./ApplianceAddDialog";
+import { ApplianceLibraryDialog } from "./ApplianceLibraryDialog";
+import {
+  ApplianceDialog,
+  ApplianceImageDialog,
+  ConfidenceTag,
+  ErrorNote,
+  Field,
+  ImageLightbox,
+  ProductHero,
+  ProductThumb,
+  SheetView,
+  chipStyle,
+  inputStyle,
+  sheetToText,
+} from "./applianceUi";
 
 /**
- * 「家电选购」：先把想买的机器丢进待选清单，再补参数、挑两三台对比；
- * 懒得自己找就交给 AI —— 输入需求出排名（可一键加入待选），输入品牌补参数表。
+ * 两页签一回事：
+ *  - 「我选的家电」：要买的那几台 + 自己填的到手价，是采购清单；
+ *  - 「家电库」（数据库）：查过的型号参数都在这儿，查过没选中的也在，可搜可删。
  * 参数底稿在 @house/core 的 content/appliances，服务端 AI 也用同一份，避免两边口径漂移。
  */
 
 type TabKey = "picks" | "compare" | "advice" | "guide";
 
 const TABS: Array<{ key: TabKey; label: string; hint: string }> = [
-  { key: "picks", label: "待选", hint: "点开看详情" },
+  { key: "picks", label: "我选的家电", hint: "点开看详情" },
   { key: "compare", label: "对比", hint: "选 2 件以上" },
-  { key: "advice", label: "AI 推荐", hint: "给型号，可加待选" },
+  { key: "advice", label: "AI 推荐", hint: "给需求，给型号" },
   { key: "guide", label: "指南", hint: "该比什么" },
 ];
 
 const PRIORITIES = ["静音", "省电", "好打理", "耐用", "颜值", "小尺寸", "老人小孩友好", "预算优先"];
 
-const inputStyle: CSSProperties = {
-  width: "100%",
-  padding: "10px 12px",
-  borderRadius: 12,
-  border: "1px solid var(--glass-border-subtle)",
-  background: "var(--card-inset-bg)",
-  color: "var(--text-main)",
-  fontFamily: "inherit",
-  fontSize: 14,
-  lineHeight: 1.55,
-  outline: "none",
-  boxSizing: "border-box",
-};
+/** 「全部」是个伪品类：进页先看我选的家电总账，点某一个品类才收窄。 */
+const ALL_CATEGORY = "__all";
 
 const LEVEL_COLOR: Record<ApplianceParamLevel, string> = {
   gate: "var(--accent-amber)",
@@ -63,6 +83,11 @@ const LEVEL_COLOR: Record<ApplianceParamLevel, string> = {
   watch: "var(--text-dim)",
 };
 
+/** 「4599」→「¥4,599」；没填价就不显示。 */
+function yuan(value: number): string {
+  return value > 0 ? `¥${value.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}` : "待填价";
+}
+
 const LEVEL_SECTION: Record<ApplianceParamLevel, { title: string; sub: string }> = {
   gate: { title: "① 先过安装关", sub: "装不下、打不开、修不了，参数再好也淘汰" },
   core: { title: "② 再比核心性能", sub: "这些直接决定每天好不好用" },
@@ -70,32 +95,7 @@ const LEVEL_SECTION: Record<ApplianceParamLevel, { title: string; sub: string }>
   watch: { title: "④ 长期留意", sub: "住进去两三年才会冒出来的问题" },
 };
 
-/** 和 CommuteEditors / MaterialDoc 的 chip 同一规格：选中＝青底 16% + 青边 + 青字。 */
-function chipStyle(active: boolean): CSSProperties {
-  return {
-    padding: "6px 12px",
-    borderRadius: 999,
-    fontSize: 12,
-    fontWeight: 600,
-    cursor: "pointer",
-    fontFamily: "inherit",
-    border: "1px solid " + (active ? "var(--accent-cyan)" : "var(--glass-border-subtle)"),
-    background: active ? "rgba(2,132,199,0.16)" : "transparent",
-    color: active ? "var(--accent-cyan)" : "var(--text-sub)",
-    whiteSpace: "nowrap",
-  };
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-      <div className="lb">{label}</div>
-      {children}
-      {hint ? <div style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.5 }}>{hint}</div> : null}
-    </div>
-  );
-}
-
+/** 选项 chip 样式在 applianceUi 里，这里只剩品类选择器本体。 */
 function LevelPill({ level }: { level: ApplianceParamLevel }) {
   return (
     <span
@@ -114,41 +114,38 @@ function LevelPill({ level }: { level: ApplianceParamLevel }) {
   );
 }
 
-function ConfidenceTag({ value }: { value: string }) {
-  const label = value === "high" ? "把握高" : value === "low" ? "把握低" : "需核对";
-  const color = value === "high" ? "var(--accent-emerald)" : value === "low" ? "var(--accent-coral)" : "var(--accent-amber)";
-  return (
-    <span style={{ fontSize: 10.5, fontWeight: 700, color, border: `1px solid ${color}`, borderRadius: 999, padding: "1px 7px" }}>
-      {label}
-    </span>
-  );
-}
-
 function CategoryPicker({
   value,
+  total,
   onChange,
   mobile,
 }: {
   value: string;
+  total: number;
   onChange: (id: string) => void;
   mobile: boolean;
 }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        gap: 8,
-        overflowX: mobile ? "auto" : "visible",
-        flexWrap: mobile ? "nowrap" : "wrap",
-        paddingBottom: mobile ? 4 : 0,
-      }}
-    >
-      {APPLIANCE_CATEGORIES.map((category) => (
+    <div className={"appliance-categories" + (mobile ? " is-mobile" : "")} aria-label="按品类筛选">
+      {[
+        { id: ALL_CATEGORY, icon: "🧾", name: `全部${total ? ` ${total} 台` : ""}` },
+        ...APPLIANCE_CATEGORIES.map((category) => ({ id: category.id, icon: category.icon, name: category.name })),
+      ].map((category) => (
         <button
           key={category.id}
           type="button"
           onClick={() => onChange(category.id)}
-          style={{ ...chipStyle(category.id === value), display: "inline-flex", alignItems: "center", gap: 5 }}
+          aria-pressed={category.id === value}
+          style={{
+            ...chipStyle(category.id === value),
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            minHeight: 44,
+            fontSize: 14,
+            flexShrink: 0,
+            background: category.id === value ? "color-mix(in srgb, var(--accent-cyan) 16%, transparent)" : "transparent",
+          }}
         >
           <span aria-hidden="true">{category.icon}</span>
           {category.name}
@@ -160,10 +157,7 @@ function CategoryPicker({
 
 function Tabs({ value, onChange, mobile }: { value: TabKey; onChange: (key: TabKey) => void; mobile: boolean }) {
   return (
-    <div
-      className="card-inset"
-      style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 4, padding: 4, borderRadius: 14 }}
-    >
+    <nav className={(mobile ? "" : "card-inset ") + "appliance-tabs"} aria-label="家电功能">
       {TABS.map((tab) => {
         const active = tab.key === value;
         return (
@@ -171,264 +165,265 @@ function Tabs({ value, onChange, mobile }: { value: TabKey; onChange: (key: TabK
             key={tab.key}
             type="button"
             onClick={() => onChange(tab.key)}
-            style={{
-              border: 0,
-              borderRadius: 11,
-              padding: "8px 6px",
-              background: active ? "rgba(2,132,199,0.16)" : "transparent",
-              color: active ? "var(--accent-cyan)" : "var(--text-sub)",
-              cursor: "pointer",
-              fontFamily: "inherit",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 1,
-            }}
+            className={active ? "is-active" : undefined}
+            aria-pressed={active}
           >
-            <span style={{ fontSize: 12.5, fontWeight: 800 }}>{tab.label}</span>
+            <span>{tab.label}</span>
             {mobile ? null : (
-              <span style={{ fontSize: 10, color: active ? "var(--accent-cyan)" : "var(--text-dim)" }}>{tab.hint}</span>
+              <span className="appliance-tab-hint">{tab.hint}</span>
             )}
           </button>
         );
       })}
-    </div>
+    </nav>
   );
-}
-
-function ErrorNote({ text }: { text: string }) {
-  return (
-    <div
-      style={{
-        border: "1px solid color-mix(in srgb, var(--accent-coral) 45%, transparent)",
-        background: "color-mix(in srgb, var(--accent-coral) 10%, transparent)",
-        color: "var(--accent-coral)",
-        borderRadius: 12,
-        padding: "9px 12px",
-        fontSize: 12.5,
-        lineHeight: 1.6,
-      }}
-    >
-      {text}
-    </div>
-  );
-}
-
-function groupParams(rows: ApplianceParameterRow[]): Array<{ group: string; rows: ApplianceParameterRow[] }> {
-  const map = new Map<string, ApplianceParameterRow[]>();
-  for (const row of rows) {
-    const key = row.group || "核心参数";
-    const list = map.get(key) ?? [];
-    list.push(row);
-    map.set(key, list);
-  }
-  return [...map.entries()].map(([group, list]) => ({ group, rows: list }));
-}
-
-/** 参数表：待选详情、新增预览、AI 补参数结果共用一套渲染。 */
-function SheetView({ sheet, mobile, dense }: { sheet: ApplianceParameterSheet; mobile: boolean; dense?: boolean }) {
-  const groups = useMemo(() => groupParams(sheet.params), [sheet.params]);
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      {groups.map((group) => (
-        <div key={group.group} className="card-inset" style={{ padding: "11px 13px", borderRadius: 13 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 800, color: "var(--accent-cyan)", marginBottom: 6 }}>{group.group}</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {group.rows.map((row) => (
-              <div key={`${row.group}-${row.name}`} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-                <span style={{ flex: mobile ? "0 0 84px" : "0 0 96px", fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
-                  {row.name}
-                </span>
-                <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.6 }}>
-                  <b>{row.value}</b>
-                  {!dense && row.note ? <span style={{ color: "var(--text-dim)" }}> · {row.note}</span> : null}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function sheetToText(sheet: ApplianceParameterSheet): string {
-  const lines: string[] = [sheet.title, sheet.overview, ""];
-  for (const group of groupParams(sheet.params)) {
-    lines.push(`【${group.group}】`);
-    for (const row of group.rows) lines.push(`${row.name}：${row.value}${row.note ? `（${row.note}）` : ""}`);
-    lines.push("");
-  }
-  if (sheet.missing.length) lines.push(`待核对：${sheet.missing.join("；")}`);
-  if (sheet.cautions.length) lines.push(`注意：${sheet.cautions.join("；")}`);
-  return lines.join("\n");
 }
 
 /* ------------------------------------------------------------------ *
  * 待选
  * ------------------------------------------------------------------ */
 
+type SortKind = "pick" | "group";
+
+function dropTarget(event: PointerEvent<HTMLButtonElement>, kind: SortKind) {
+  const selector = kind === "group" ? "[data-group-id]" : "[data-pick-id]";
+  const source = event.currentTarget.closest(selector);
+  const target = document
+    .elementFromPoint(event.clientX, event.clientY)
+    ?.closest<HTMLElement>(selector);
+  if (!source || !target || source === target || source.parentElement !== target.parentElement) {
+    return null;
+  }
+  const id = kind === "group" ? target.dataset.groupId : target.dataset.pickId;
+  const after = Boolean(source.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return id ? { id, edge: after ? "after" as const : "before" as const } : null;
+}
+
+type PickDrag = { kind: SortKind; id: string; target: ReturnType<typeof dropTarget> };
+
+function SortGrip({
+  id,
+  kind,
+  name,
+  onDrag,
+  onMove,
+  onStep,
+}: {
+  id: string;
+  kind: SortKind;
+  name: string;
+  onDrag: (drag: PickDrag | null) => void;
+  onMove: (targetId: string) => void;
+  onStep: (offset: -1 | 1) => void;
+}) {
+  const group = kind === "group";
+  return (
+    <button
+      type="button"
+      className={group ? "appliance-sort-grip appliance-group-grip" : "appliance-sort-grip appliance-pick-grip"}
+      aria-label={group ? `调整 ${name} 分组的顺序` : `调整 ${name} 的顺序`}
+      aria-description={group ? "按住拖动，或用上下方向键移动分组" : "按住拖动，或用上下方向键在此品类内移动"}
+      title={group ? "拖动调整分组顺序" : "拖动调整顺序"}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        event.preventDefault();
+        onStep(event.key === "ArrowUp" ? -1 : 1);
+      }}
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        onDrag({ kind, id, target: null });
+      }}
+      onPointerMove={(event) => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        onDrag({ kind, id, target: dropTarget(event, kind) });
+      }}
+      onPointerUp={(event) => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const target = dropTarget(event, kind);
+        onDrag(null);
+        if (target) onMove(target.id);
+      }}
+      onLostPointerCapture={() => onDrag(null)}
+    >
+      <GripVertical size={18} aria-hidden="true" />
+    </button>
+  );
+}
+
 function PickRow({
   pick,
   mobile,
-  selected,
-  onToggleSelect,
+  sortable,
+  drag,
+  onDrag,
+  onMove,
+  onStep,
   onOpen,
+  onDuplicate,
   onRemove,
 }: {
   pick: AppliancePick;
   mobile: boolean;
-  selected: boolean;
-  onToggleSelect: () => void;
+  sortable: boolean;
+  drag: PickDrag | null;
+  onDrag: (drag: PickDrag | null) => void;
+  onMove: (targetId: string) => void;
+  onStep: (offset: -1 | 1) => void;
   onOpen: () => void;
+  onDuplicate: () => void;
   onRemove: () => void;
 }) {
+  const category = findApplianceCategory(pick.categoryId);
+  const price = pickPriceValue(pick.price);
   return (
     <div
-      className="card-inset"
-      style={{
-        borderRadius: 14,
-        padding: mobile ? "11px 12px" : "12px 14px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 8,
-        borderColor: selected ? "color-mix(in srgb, var(--accent-cyan) 55%, transparent)" : undefined,
-        background: selected ? "color-mix(in srgb, var(--accent-cyan) 6%, var(--card-inset-bg))" : undefined,
-        cursor: "pointer",
-      }}
-      onClick={onOpen}
+      className="appliance-pick-row"
+      data-pick-id={pick.id}
+      data-dragging={drag?.id === pick.id || undefined}
+      data-drop-edge={drag?.target?.id === pick.id ? drag.target.edge : undefined}
     >
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 9 }}>
-        <button
-          type="button"
-          aria-pressed={selected}
-          aria-label={selected ? "取消对比" : "加入对比"}
-          onClick={(event) => {
-            event.stopPropagation();
-            onToggleSelect();
-          }}
-          style={{
-            flex: "0 0 auto",
-            width: 20,
-            height: 20,
-            marginTop: 2,
-            borderRadius: 6,
-            border: "1.5px solid " + (selected ? "var(--accent-cyan)" : "var(--glass-border-subtle)"),
-            background: selected ? "var(--accent-cyan)" : "transparent",
-            color: "#fff",
-            fontSize: 12,
-            lineHeight: 1,
-            display: "grid",
-            placeItems: "center",
-            cursor: "pointer",
-            padding: 0,
-          }}
-        >
-          {selected ? "✓" : ""}
-        </button>
-
-        <div
-          style={{
-            flex: 1,
-            minWidth: 0,
-            display: "flex",
-            flexDirection: "column",
-            gap: 4,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 14, fontWeight: 800, lineHeight: 1.4 }}>{pick.name}</span>
-            {pick.source === "ai" ? (
-              <span style={{ fontSize: 10, fontWeight: 700, color: "var(--accent-cyan)", border: "1px solid var(--accent-cyan)", borderRadius: 999, padding: "0 6px" }}>
-                AI 推荐
-              </span>
-            ) : null}
-            {pick.sheet ? (
-              <span style={{ fontSize: 10, fontWeight: 700, color: "var(--accent-emerald)", border: "1px solid var(--accent-emerald)", borderRadius: 999, padding: "0 6px" }}>
-                {pick.sheet.params.length} 项参数
-              </span>
-            ) : (
-              <span style={{ fontSize: 10, color: "var(--text-dim)", border: "1px solid var(--glass-border-subtle)", borderRadius: 999, padding: "0 6px" }}>
-                未补参数
-              </span>
-            )}
-          </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 11.5, color: "var(--text-sub)" }}>
-            {pick.brand ? (
-              <span>
-                品牌 <b style={{ color: "var(--text-main)" }}>{pick.brand}</b>
-              </span>
-            ) : null}
-            {pick.series ? (
-              <span>
-                系列 <b style={{ color: "var(--text-main)" }}>{pick.series}</b>
-              </span>
-            ) : null}
-            {pick.model ? (
-              <span>
-                型号 <b style={{ color: "var(--text-main)" }}>{pick.model}</b>
-              </span>
-            ) : null}
-            {pick.price ? <span style={{ color: "var(--accent-cyan)", fontWeight: 700 }}>{pick.price}</span> : null}
-            <span style={{ color: "var(--text-dim)" }}>点开看详情 ›</span>
-          </div>
-          {pick.note ? <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.55 }}>{pick.note}</div> : null}
-        </div>
-
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onRemove();
-          }}
-          aria-label="从待选移除"
-          style={{
-            flex: "0 0 auto",
-            border: "1px solid var(--glass-border-subtle)",
-            background: "transparent",
-            color: "var(--text-dim)",
-            borderRadius: 8,
-            padding: "3px 8px",
-            fontSize: 11,
-            cursor: "pointer",
-            fontFamily: "inherit",
-          }}
-        >
-          移除
-        </button>
-      </div>
+      {sortable ? (
+        <SortGrip id={pick.id} kind="pick" name={pick.name} onDrag={onDrag} onMove={onMove} onStep={onStep} />
+      ) : null}
+      <button type="button" className="appliance-pick-open" onClick={onOpen}>
+        {mobile ? null : <ProductThumb icon={category?.icon} size={44} />}
+        <span className="appliance-pick-main">
+          <span className="appliance-pick-name">{pick.name}</span>
+          {[pick.brand, pick.series, pick.model].some(Boolean) ? (
+            <span className="appliance-pick-meta">{[pick.brand, pick.series, pick.model].filter(Boolean).join(" · ")}</span>
+          ) : null}
+          {pick.note ? <span className="appliance-pick-meta">{pick.note}</span> : null}
+          <span className="appliance-pick-status">
+            {pick.source === "ai" ? <span>AI 推荐</span> : null}
+            <span>{pick.sheet ? `${pick.sheet.params.length} 项参数` : "未补参数"}</span>
+            {pick.refPrice ? <span>参考 {pick.refPrice}</span> : null}
+            {price > 0 && /[^\d\s,.¥￥元]/.test(pick.price) ? <span>{pick.price}</span> : null}
+          </span>
+        </span>
+        <span className={"appliance-pick-price" + (price > 0 ? "" : " is-missing")}>
+          {price > 0 ? yuan(price) : pick.price.trim() || "待填价"}
+        </span>
+        {mobile ? null : <span className="row-chevron" aria-hidden="true">›</span>}
+      </button>
+      <button
+        type="button"
+        className="appliance-pick-duplicate"
+        onClick={onDuplicate}
+        aria-label={`再添一份：${pick.name}`}
+        title="再添一份"
+      >
+        {mobile ? <CopyPlus size={18} aria-hidden="true" /> : "再添一份"}
+      </button>
+      <button type="button" className="appliance-pick-remove" onClick={onRemove} aria-label={`从我选的家电移除：${pick.name}`}>
+        移除
+      </button>
     </div>
+  );
+}
+
+const PICK_INFO_FIELDS = [
+  { key: "name", label: "名称" },
+  { key: "brand", label: "品牌" },
+  { key: "series", label: "系列" },
+  { key: "model", label: "型号" },
+] as const;
+
+function PickInfoEditor({
+  pick,
+  onSave,
+  onCancel,
+}: {
+  pick: AppliancePick;
+  onSave: (patch: Partial<AppliancePick>) => void;
+  onCancel: () => void;
+}) {
+  const [error, setError] = useState(false);
+  return (
+    <form
+      style={{ display: "grid", gap: 8 }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const read = (key: string) => String(data.get(key) ?? "").trim();
+        const name = read("name");
+        if (!name) {
+          setError(true);
+          return;
+        }
+        onSave({
+          name,
+          brand: read("brand"),
+          series: read("series"),
+          model: read("model"),
+          note: read("note"),
+        });
+      }}
+    >
+      {PICK_INFO_FIELDS.map(({ key, label }) => (
+        <label key={key} style={{ display: "grid", gap: 4, fontSize: 12 }}>
+          {label}
+          <input
+            name={key}
+            defaultValue={pick[key]}
+            required={key === "name"}
+            style={inputStyle}
+          />
+        </label>
+      ))}
+      <label style={{ display: "grid", gap: 4, fontSize: 12 }}>
+        备注
+        <textarea name="note" defaultValue={pick.note} rows={2} style={inputStyle} />
+      </label>
+      {error ? <ErrorNote text="请填写家电名称" /> : null}
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
+        只修改这条家电记录，不改动参数表和家电库。
+      </div>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+        <button type="button" className="g-btn" onClick={onCancel}>取消</button>
+        <button type="submit" className="g-btn g-btn-primary">保存基本信息</button>
+      </div>
+    </form>
   );
 }
 
 function PickDetailPage({
   pick,
   mobile,
-  selected,
   onBack,
-  onToggleSelect,
   onRemove,
   onUpdate,
+  onChangeImage,
 }: {
   pick: AppliancePick;
   mobile: boolean;
-  selected: boolean;
   onBack: () => void;
-  onToggleSelect: () => void;
   onRemove: () => void;
   onUpdate: (patch: Partial<AppliancePick>) => void;
+  onChangeImage: () => void;
 }) {
   const [filling, setFilling] = useState(false);
+  const [editingInfo, setEditingInfo] = useState(false);
+  const [fullImage, setFullImage] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [priceDraft, setPriceDraft] = useState(pick.price);
-  useEffect(() => setPriceDraft(pick.price), [pick.price]);
+  const [refDraft, setRefDraft] = useState(pick.refPrice);
+  useEffect(() => {
+    setPriceDraft(pick.price);
+    setRefDraft(pick.refPrice);
+  }, [pick.price, pick.refPrice]);
   const commitPrice = () => {
     const next = priceDraft.trim();
     if (next !== pick.price) onUpdate({ price: next });
   };
+  const commitRef = () => {
+    const next = refDraft.trim();
+    if (next !== pick.refPrice) onUpdate({ refPrice: next });
+  };
+  const category = findApplianceCategory(pick.categoryId);
 
   const fill = async () => {
-    if (filling) return;
+    if (filling || editingInfo) return;
     setFilling(true);
     setError(null);
     try {
@@ -454,12 +449,6 @@ function PickDetailPage({
     }
   };
 
-  const facts = [
-    { label: "名称", value: pick.name || "未标注", accent: false },
-    { label: "品牌", value: pick.brand || "未标注", accent: false },
-    { label: "系列", value: pick.series || "未标注", accent: false },
-    { label: "型号", value: pick.model || "未标注", accent: false },
-  ];
   const cardStyle = {
     borderRadius: 14,
     padding: mobile ? "12px 13px" : "14px 16px",
@@ -476,39 +465,60 @@ function PickDetailPage({
             type="button"
             className="m-nav-circle-btn"
             onClick={onBack}
-            title="返回待选"
+            title="返回我选的家电"
             style={{ fontSize: 18, fontWeight: 700, lineHeight: 1, flex: "0 0 auto" }}
           >
             ‹
           </button>
         ) : (
           <button type="button" className="g-btn" onClick={onBack} style={{ padding: "6px 12px", fontSize: 13, flexShrink: 0 }}>
-            ‹ 返回待选
+            ‹ 返回我选的家电
           </button>
         )}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: mobile ? 15.5 : 17, fontWeight: 800, lineHeight: 1.35 }}>{pick.name}</div>
           <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--text-dim)" }}>
+            {category ? `${category.icon} ${category.name} · ` : ""}
             {pick.source === "ai" ? "AI 推荐加入" : "手动加入"} · {pick.sheet ? `${pick.sheet.params.length} 项参数` : "还没补参数"}
           </div>
         </div>
-        <button
-          type="button"
-          className={selected ? "g-btn g-btn-primary" : "g-btn"}
-          onClick={onToggleSelect}
-          style={{ padding: "6px 12px", fontSize: 12, flex: "0 0 auto" }}
-        >
-          {selected ? "已在对比" : "加入对比"}
-        </button>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <ProductHero src={pick.image} icon={category?.icon} onOpen={pick.image ? () => setFullImage(true) : undefined} />
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button type="button" className="g-btn" onClick={onChangeImage} style={{ padding: "5px 12px", fontSize: 11.5 }}>
+            {pick.image ? "换一张产品图" : "去电商找张图"}
+          </button>
+          <span style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.5 }}>
+            按品牌 + 型号搜的真实商品图，存一次以后都带着
+          </span>
+        </div>
       </div>
 
       <div className="card-inset" style={cardStyle}>
-        <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>基本信息</div>
-        {facts.map((fact) => (
-          <div key={fact.label} style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 12.5, lineHeight: 1.6 }}>
-            <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>{fact.label}</span>
-            <span style={{ flex: 1, minWidth: 0, fontWeight: 700, color: fact.accent ? "var(--accent-cyan)" : "var(--text-main)" }}>
-              {fact.value}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-dim)" }}>基本信息</div>
+          {editingInfo ? null : (
+            <button type="button" className="g-btn" disabled={filling} onClick={() => setEditingInfo(true)}>
+              编辑基本信息
+            </button>
+          )}
+        </div>
+        {editingInfo ? (
+          <PickInfoEditor
+            pick={pick}
+            onCancel={() => setEditingInfo(false)}
+            onSave={(patch) => {
+              onUpdate(patch);
+              setEditingInfo(false);
+            }}
+          />
+        ) : PICK_INFO_FIELDS.map(({ key, label }) => (
+          <div key={key} style={{ display: "flex", gap: 10, alignItems: "baseline", fontSize: 12.5, lineHeight: 1.6 }}>
+            <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>{label}</span>
+            <span style={{ flex: 1, minWidth: 0, fontWeight: 700, overflowWrap: "anywhere" }}>
+              {pick[key] || "未标注"}
             </span>
           </div>
         ))}
@@ -540,7 +550,34 @@ function PickDetailPage({
             }}
           />
         </div>
-        {pick.note ? (
+        <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12.5, lineHeight: 1.6 }}>
+          <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>参考价</span>
+          <input
+            value={refDraft}
+            onChange={(event) => setRefDraft(event.target.value)}
+            onBlur={commitRef}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") {
+                setRefDraft(pick.refPrice);
+                event.currentTarget.blur();
+              }
+            }}
+            placeholder="AI 给的到手价区间，可改"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              font: "inherit",
+              color: "var(--text-sub)",
+              background: "transparent",
+              border: "none",
+              borderBottom: "1px dashed var(--glass-border-subtle)",
+              outline: "none",
+              padding: "2px 0",
+            }}
+          />
+        </div>
+        {!editingInfo && pick.note ? (
           <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>{pick.note}</div>
         ) : null}
       </div>
@@ -565,8 +602,8 @@ function PickDetailPage({
           type="button"
           className="g-btn g-btn-primary"
           onClick={fill}
-          disabled={filling}
-          style={{ padding: "6px 14px", fontSize: 12, cursor: filling ? "not-allowed" : "pointer", opacity: filling ? 0.6 : 1 }}
+          disabled={filling || editingInfo}
+          style={{ padding: "6px 14px", fontSize: 12, cursor: filling || editingInfo ? "not-allowed" : "pointer", opacity: filling || editingInfo ? 0.6 : 1 }}
         >
           {filling ? "AI 正在补…" : pick.sheet ? "让 AI 重新补" : "AI 补全参数"}
         </button>
@@ -586,273 +623,130 @@ function PickDetailPage({
           </button>
         ) : null}
         <button type="button" className="g-btn" onClick={onRemove} style={{ padding: "6px 14px", fontSize: 12, marginLeft: "auto" }}>
-          从待选移除
+          从我选的家电移除
         </button>
       </div>
       <div style={{ fontSize: 11, color: "var(--text-dim)" }}>参数以商品页 / 铭牌为准，安装尺寸最好现场量。</div>
+
+      {fullImage && pick.image ? (
+        <ImageLightbox src={pick.image} alt={pick.name} onClose={() => setFullImage(false)} />
+      ) : null}
     </div>
   );
 }
 
-function AddPickForm({
-  category,
-  mobile,
-  modal = false,
-  onSave,
-  onCancel,
-}: {
-  category: ApplianceCategory;
-  mobile: boolean;
-  modal?: boolean;
-  onSave: (pick: AppliancePick) => void;
-  onCancel: () => void;
-}) {
-  const [query, setQuery] = useState("");
-  const [price, setPrice] = useState("");
-  const [note, setNote] = useState("");
-  const [sheet, setSheet] = useState<ApplianceParameterSheet | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const identity = sheet ? sheet.identity : null;
-  const displayName = identity && identity.name ? identity.name : query.trim();
-
-  const fill = async () => {
-    if (loading) return;
-    const text = query.trim();
-    if (!text) {
-      setError("写一句就行：品牌、系列或型号，比如「海尔山茶花 BCD-501WGHFD14S8U1」。");
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await requestApplianceParameters({ categoryId: category.id, query: text });
-      setSheet(result);
-    } catch (err) {
-      setError(humanError(err, "AI 没查出来，换个说法再试"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const save = () => {
-    const name = (displayName || (sheet ? sheet.title : "")).trim();
-    if (!name) {
-      setError("先让 AI 查一下，或者至少写个型号，列表里要能认出是哪台。");
-      return;
-    }
-    onSave({
-      id: crypto.randomUUID(),
-      categoryId: category.id,
-      name,
-      brand: identity ? identity.brand : "",
-      series: identity ? identity.series : "",
-      model: identity ? identity.model : "",
-      price: price.trim(),
-      note: note.trim(),
-      source: "manual",
-      sheet,
-      createdAt: new Date().toISOString(),
-    });
-  };
-
-  return (
-    <div
-      className={modal ? undefined : "glass m-card"}
-      style={{
-        padding: modal ? 0 : mobile ? 14 : 16,
-        borderRadius: modal ? 0 : 16,
-        display: "flex",
-        flexDirection: "column",
-        gap: 11,
-      }}
-    >
-      {modal ? null : (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 800 }}>
-            {category.icon} 新增{category.name}
-          </div>
-          <button
-            type="button"
-            onClick={onCancel}
-            style={{ border: 0, background: "transparent", color: "var(--text-dim)", fontSize: 12, cursor: "pointer", fontFamily: "inherit" }}
-          >
-            取消
-          </button>
-        </div>
-      )}
-
-      <Field label="说一句就行" hint="品牌、系列、型号都行，剩下交给 AI 查：如「海尔山茶花 BCD-501WGHFD14S8U1」。">
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              void fill();
-            }
-          }}
-          placeholder="如 美的熊墩墩 508 冰箱"
-          style={inputStyle}
-        />
-      </Field>
-
-      {identity ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 11.5, color: "var(--text-dim)" }}>
-          <div style={{ color: "var(--text-main)", fontWeight: 800, fontSize: 12.5 }}>{identity.name || "（AI 没给名称）"}</div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            <span>品牌 <b style={{ color: "var(--text-main)" }}>{identity.brand || "—"}</b></span>
-            <span>系列 <b style={{ color: "var(--text-main)" }}>{identity.series || "—"}</b></span>
-            <span>型号 <b style={{ color: "var(--text-main)" }}>{identity.model || "—"}</b></span>
-          </div>
-        </div>
-      ) : null}
-
-      <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 10 }}>
-        <Field label="到手价（可留空）" hint="写文本更灵活：4599 元 / 国补后 3999。">
-          <input value={price} onChange={(event) => setPrice(event.target.value)} placeholder="如 4599 元" style={inputStyle} />
-        </Field>
-        <Field label="备注（可留空）" hint="哪家店、销售说的关键点。">
-          <input value={note} onChange={(event) => setNote(event.target.value)} placeholder="如 苏宁线下，可拆门" style={inputStyle} />
-        </Field>
-      </div>
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <button
-          type="button"
-          className="g-btn"
-          onClick={fill}
-          disabled={loading}
-          style={{ padding: "7px 14px", fontSize: 12, opacity: loading ? 0.6 : 1 }}
-        >
-          {loading ? "AI 正在查…" : sheet ? "重新让 AI 查" : "让 AI 查参数"}
-        </button>
-        <span style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.5 }}>
-          AI 会自己认名称、品牌、系列、型号，参数也一起补。
-        </span>
-        <div style={{ flex: 1 }} />
-        <button type="button" className="g-btn g-btn-primary" onClick={save} style={{ padding: "7px 16px", fontSize: 12.5 }}>
-          保存到待选
-        </button>
-      </div>
-
-      {error ? <ErrorNote text={error} /> : null}
-
-      {sheet ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <SheetView sheet={sheet} mobile={mobile} dense />
-        </div>
-      ) : null}
-    </div>
-  );
+function groupPicks(picks: AppliancePick[]) {
+  const byCategory = new Map<string, AppliancePick[]>();
+  for (const pick of picks) {
+    const items = byCategory.get(pick.categoryId);
+    if (items) items.push(pick);
+    else byCategory.set(pick.categoryId, [pick]);
+  }
+  return [...byCategory].map(([id, items]) => ({
+    id,
+    category: findApplianceCategory(id),
+    items,
+    total: sumPickPrices(items),
+  }));
 }
 
 function PicksPanel({
-  category,
   mobile,
   picks,
-  selectedIds,
-  onToggleSelect,
   onOpen,
-  onAdd,
+  onAddClick,
+  onDuplicate,
   onRemove,
-  onGoCompare,
+  onMove,
+  onMoveGroup,
 }: {
-  category: ApplianceCategory;
   mobile: boolean;
   picks: AppliancePick[];
-  selectedIds: string[];
-  onToggleSelect: (id: string) => void;
   onOpen: (id: string) => void;
-  onAdd: (pick: AppliancePick) => void;
+  onAddClick: () => void;
+  onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
-  onGoCompare: () => void;
+  onMove: (id: string, targetId: string) => void;
+  onMoveGroup: (id: string, targetId: string) => void;
 }) {
-  const [adding, setAdding] = useState(false);
-  const selectedHere = picks.filter((pick) => selectedIds.includes(pick.id));
+  const [drag, setDrag] = useState<PickDrag | null>(null);
+  const groups = useMemo(() => groupPicks(picks), [picks]);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12.5, color: "var(--text-dim)" }}>
-          {picks.length ? `${picks.length} 台待选 · 勾选 2 台以上可以逐项对比` : "还没有待选，先加一台"}
-        </div>
-        <button
-          type="button"
-          className="g-btn g-btn-primary"
-          onClick={() => setAdding(true)}
-          style={{ padding: "6px 14px", fontSize: 12 }}
-        >
-          ＋ 新增{category.name}
-        </button>
+    <div className="appliance-picks">
+      <div className="appliance-list-caption">
+        <span>{picks.length ? `${picks.length} 台 · 点开改价、补参数` : "还没定家电，先加一台"}</span>
+        {picks.length ? <span>点击品类可收起，按住手柄可排序</span> : null}
       </div>
 
-      {adding ? (
-        <AdviceDialog kicker={`${category.icon} 新增${category.name}`} onClose={() => setAdding(false)}>
-          <AddPickForm
-            category={category}
-            mobile={mobile}
-            modal
-            onCancel={() => setAdding(false)}
-            onSave={(pick) => {
-              onAdd(pick);
-              setAdding(false);
-              showToast(`已加入待选：${pick.name}`);
-            }}
-          />
-        </AdviceDialog>
-      ) : null}
-
       {picks.length ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {picks.map((pick) => (
-            <PickRow
-              key={pick.id}
-              pick={pick}
-              mobile={mobile}
-              selected={selectedIds.includes(pick.id)}
-              onToggleSelect={() => onToggleSelect(pick.id)}
-              onOpen={() => onOpen(pick.id)}
-              onRemove={() => onRemove(pick.id)}
-            />
+        <div className="appliance-groups">
+          {groups.map((group, groupIndex) => (
+            <div
+              key={group.id}
+              className="appliance-group-sort"
+              data-group-id={group.id}
+              data-dragging={(drag?.kind === "group" && drag.id === group.id) || undefined}
+              data-drop-edge={drag?.kind === "group" && drag.target?.id === group.id ? drag.target.edge : undefined}
+            >
+              {groups.length > 1 ? (
+                <SortGrip
+                  id={group.id}
+                  kind="group"
+                  name={group.category?.name ?? "其他家电"}
+                  onDrag={setDrag}
+                  onMove={(targetId) => onMoveGroup(group.id, targetId)}
+                  onStep={(offset) => {
+                    const target = groups[groupIndex + offset];
+                    if (target) onMoveGroup(group.id, target.id);
+                  }}
+                />
+              ) : null}
+              <details
+                className={mobile ? "appliance-group glass appliance-panel" : "appliance-group"}
+                open
+              >
+                <summary>
+                  <span aria-hidden="true">{group.category?.icon ?? "🔌"}</span>
+                  <span className="appliance-group-name">{group.category?.name ?? "其他家电"}</span>
+                  <span className="appliance-group-count">{group.items.length} 台</span>
+                  <span className="appliance-group-total">{group.total > 0 ? yuan(group.total) : ""}</span>
+                  <span className="appliance-group-chevron" aria-hidden="true">›</span>
+                </summary>
+                {group.items.map((pick, index) => (
+                  <PickRow
+                    key={pick.id}
+                    pick={pick}
+                    mobile={mobile}
+                    sortable={group.items.length > 1}
+                    drag={drag?.kind === "pick" ? drag : null}
+                    onDrag={setDrag}
+                    onMove={(targetId) => onMove(pick.id, targetId)}
+                    onStep={(offset) => {
+                      const target = group.items[index + offset];
+                      if (target) onMove(pick.id, target.id);
+                    }}
+                    onOpen={() => onOpen(pick.id)}
+                    onDuplicate={() => onDuplicate(pick.id)}
+                    onRemove={() => onRemove(pick.id)}
+                  />
+                ))}
+              </details>
+            </div>
           ))}
         </div>
       ) : (
         <div
-          className="card-inset"
+          className={mobile ? "glass appliance-panel" : "card-inset"}
           style={{ padding: "18px 16px", borderRadius: 14, display: "flex", flexDirection: "column", gap: 6 }}
         >
-          <div style={{ fontSize: 13, fontWeight: 700 }}>待选清单是空的</div>
+          <div style={{ fontSize: 13, fontWeight: 700 }}>还没选家电</div>
           <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.65 }}>
-            点右上角「＋ 新增{category.name}」自己录，或去「AI 推荐」说需求，把看中的一键加进来。
+            点「＋」选品类、输型号，先翻库再问 AI；也可以去「AI 推荐」说需求，把看中的一键加进来。
           </div>
+          <button type="button" className="g-btn g-btn-primary" onClick={onAddClick}>＋ 添加家电</button>
         </div>
       )}
-
-      {selectedHere.length ? (
-        <div
-          className="card-inset"
-          style={{
-            position: "sticky",
-            bottom: 8,
-            padding: "9px 12px",
-            borderRadius: 12,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-            borderColor: "color-mix(in srgb, var(--accent-cyan) 45%, transparent)",
-            background: "color-mix(in srgb, var(--accent-cyan) 10%, var(--card-inset-bg))",
-          }}
-        >
-          <span style={{ fontSize: 12.5, fontWeight: 700 }}>已选 {selectedHere.length} 台</span>
-          <button type="button" className="g-btn g-btn-primary" onClick={onGoCompare} style={{ padding: "6px 14px", fontSize: 12 }}>
-            对比这 {selectedHere.length} 台
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -864,15 +758,14 @@ function PicksPanel({
 function ComparePanel({
   mobile,
   picks,
-  selectedIds,
   onGoPicks,
 }: {
   mobile: boolean;
+  /** 当前品类下已定的全部家电：不用再挑，定了什么就比什么 */
   picks: AppliancePick[];
-  selectedIds: string[];
   onGoPicks: () => void;
 }) {
-  const chosen = useMemo(() => picks.filter((pick) => selectedIds.includes(pick.id)), [picks, selectedIds]);
+  const chosen = picks;
   const rows = useMemo(() => buildCompareRows(chosen), [chosen]);
   const groups = useMemo(() => {
     const out: Array<{ group: string; rows: typeof rows }> = [];
@@ -888,13 +781,13 @@ function ComparePanel({
   if (chosen.length < 2) {
     return (
       <div className="card-inset" style={{ padding: "18px 16px", borderRadius: 14, display: "flex", flexDirection: "column", gap: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 700 }}>先勾两台再来对比</div>
+        <div style={{ fontSize: 13, fontWeight: 700 }}>这个品类只定了一台</div>
         <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.65 }}>
-          回「待选」勾选 2–4 台，这里会把参数按「分组 + 参数名」对齐，缺的直接留空。
+          已定的家电会直接拿来比；同一品类里再定一台（或者用「＋ 添加家电 → PK 对比」顺手比比），这里就会把参数按「分组 + 参数名」对齐，缺的留空。
         </div>
         <div>
           <button type="button" className="g-btn" onClick={onGoPicks} style={{ padding: "6px 14px", fontSize: 12 }}>
-            回待选勾选
+            回我选的家电
           </button>
         </div>
       </div>
@@ -908,14 +801,14 @@ function ComparePanel({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12.5, color: "var(--text-dim)" }}>
-          已选 {chosen.length} 台 · 左右滑动看全部列
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+          <div style={{ fontSize: 12.5, color: "var(--text-dim)" }}>
+            这个品类已定 {chosen.length} 台 · 左右滑动看全部列
+          </div>
+          <button type="button" className="g-btn" onClick={onGoPicks} style={{ padding: "5px 12px", fontSize: 11.5 }}>
+            回我选的家电
+          </button>
         </div>
-        <button type="button" className="g-btn" onClick={onGoPicks} style={{ padding: "5px 12px", fontSize: 11.5 }}>
-          改选择
-        </button>
-      </div>
 
       <div className="card-inset" style={{ borderRadius: 14, overflowX: "auto" }}>
         <div style={{ display: "grid", gridTemplateColumns: gridTemplate, minWidth: labelWidth + cellWidth * chosen.length }}>
@@ -992,7 +885,7 @@ function ComparePanel({
 
       {!anySheet ? (
         <div style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6 }}>
-          这几台都还没补参数，只能比价格和备注。回「待选」点开某台，按「补全参数」让 AI 填一份。
+          这几台都还没补参数，只能比价格和备注。回「我选的家电」点开某台，按「补全参数」让 AI 填一份。
         </div>
       ) : null}
     </div>
@@ -1117,6 +1010,7 @@ function adviceToPick(categoryId: string, item: ApplianceAdviceItem): ApplianceP
   const sheet: ApplianceParameterSheet = {
     title: advicePickName(item),
     overview: item.bestFor,
+    refPrice: item.priceRange,
     identity: {
       name: advicePickName(item),
       brand: item.brand,
@@ -1139,8 +1033,12 @@ function adviceToPick(categoryId: string, item: ApplianceAdviceItem): ApplianceP
     brand: item.brand,
     series: item.series,
     model: item.model,
-    price: item.priceRange,
+    // AI 给的只是参考价，到手价空白让用户自己填（写「4599 元」比抄区间有用）
+    price: "",
+    refPrice: item.priceRange,
     note: item.bestFor || `AI 推荐 #${item.rank}，匹配分 ${item.score}`,
+    // AI 只给文字方案，不编产品图；图留给「补参数」或详情页里抓
+    image: "",
     source: "ai",
     sheet: sheet.params.length ? sheet : null,
     createdAt: new Date().toISOString(),
@@ -1291,7 +1189,7 @@ function RankCard({
           disabled={added}
           style={{ padding: "6px 14px", fontSize: 12, cursor: added ? "default" : "pointer", opacity: added ? 0.55 : 1 }}
         >
-          {added ? "已在待选" : "＋ 加入待选"}
+          {added ? "已在我选的家电" : "＋ 加入我选的家电"}
         </button>
       </div>
     </div>
@@ -1442,7 +1340,7 @@ function AdviceDetailPage({
           disabled={added}
           style={{ padding: "7px 16px", fontSize: 12.5, cursor: added ? "default" : "pointer", opacity: added ? 0.55 : 1 }}
         >
-          {added ? "已在待选" : "＋ 加入待选"}
+          {added ? "已在我选的家电" : "＋ 加入我选的家电"}
         </button>
         <div style={{ flex: 1 }} />
         <span style={{ fontSize: 11, color: "var(--text-dim)" }}>参数以商品页 / 铭牌为准</span>
@@ -1532,13 +1430,13 @@ function AdvicePanel({
 
   const addFromAdvice = (item: ApplianceAdviceItem) => {
     onAdd(adviceToPick(category.id, item));
-    showToast(`已加入待选：${advicePickName(item)}`);
+    showToast(`已加入我选的家电：${advicePickName(item)}`);
   };
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <div className="glass m-card" style={{ padding: 18, borderRadius: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-        <CardHead title={`${category.icon} ${category.name} · AI 推荐排名`} sub="具体型号 · 按需求匹配 · 每条可加入待选" />
+        <CardHead title={`${category.icon} ${category.name} · AI 推荐排名`} sub="具体型号 · 按需求匹配 · 每条可一键入库" />
         <Field label="你的需求" hint="说人话就行：几口人、放哪、最在意什么、有没有硬条件。">
           <textarea
             value={need}
@@ -1587,7 +1485,7 @@ function AdvicePanel({
       </div>
 
       {data ? (
-        <AdviceDialog onClose={() => setData(null)}>
+        <ApplianceDialog kicker="AI 推荐结果" onClose={() => setData(null)}>
         {detail ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 10 }}>
             <AdviceDetailPage
@@ -1648,43 +1546,9 @@ function AdvicePanel({
             <div style={{ fontSize: 10.5, color: "var(--text-dim)", lineHeight: 1.55 }}>{data.disclaimer}</div>
         </div>
         )}
-        </AdviceDialog>
+        </ApplianceDialog>
       ) : null}
     </div>
-  );
-}
-
-/** 通用弹层：AI 推荐结果 / 新增待选共用，关掉就回页面。 */
-function AdviceDialog({
-  kicker = "AI 推荐结果",
-  onClose,
-  children,
-}: {
-  kicker?: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  useDialogLock(true, onClose);
-
-  return createPortal(
-    <div className="flow-dialog-mask" role="presentation" onClick={onClose}>
-      <div
-        className="flow-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={kicker}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="flow-dialog-head">
-          <div className="flow-dialog-kicker">{kicker}</div>
-          <button type="button" className="flow-dialog-close" onClick={onClose} aria-label="关闭">
-            ✕
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body,
   );
 }
 
@@ -1694,14 +1558,23 @@ function AdviceDialog({
 
 export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
   const mobile = variant === "mobile";
-  const [categoryId, setCategoryId] = useState(APPLIANCE_CATEGORIES[0]?.id ?? "fridge");
+  const [categoryId, setCategoryId] = useState<string>(ALL_CATEGORY);
   const [tab, setTab] = useState<TabKey>("picks");
   const [pickDetailId, setPickDetailId] = useState<string | null>(null);
   const [picks, setPicks] = useState<AppliancePick[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  // 参数库（数据库）：查过的型号参数都在这儿，跟「我选的家电」分开存
+  const [library, setLibrary] = useState<ApplianceLibraryItem[]>([]);
+  const [libraryStatus, setLibraryStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [imageForId, setImageForId] = useState<string | null>(null);
   const picksRef = useRef<AppliancePick[]>([]);
-  const category = findApplianceCategory(categoryId) ?? APPLIANCE_CATEGORIES[0];
+  const savedPicks = useRef<AppliancePick[]>([]);
+  const pendingSave = useRef(Promise.resolve());
+  const libraryRef = useRef<ApplianceLibraryItem[]>([]);
+  const category = categoryId === ALL_CATEGORY ? null : (findApplianceCategory(categoryId) ?? null);
 
   useEffect(() => {
     let alive = true;
@@ -1709,26 +1582,67 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
       .then((res) => {
         if (!alive) return;
         picksRef.current = res.doc.picks;
+        savedPicks.current = res.doc.picks;
         setPicks(res.doc.picks);
       })
       .catch((err) => {
-        if (alive) setLoadError(humanError(err, "待选清单没读出来"));
+        if (alive) setLoadError(humanError(err, "我选的家电没读出来"));
+      });
+    fetchApplianceLibrary()
+      .then((res) => {
+        if (!alive) return;
+        libraryRef.current = res.doc.items;
+        setLibrary(res.doc.items);
+        setLibraryStatus("ready");
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setLibraryStatus("error");
+        setLoadError(humanError(err, "参数库没读出来"));
       });
     return () => {
       alive = false;
     };
   }, []);
 
-  const commit = useCallback((next: AppliancePick[]) => {
-    const before = picksRef.current;
+  const commit = useCallback((next: AppliancePick[], onSaved?: () => void) => {
     picksRef.current = next;
     setPicks(next);
-    putAppliancePicks({ picks: next }).catch((err) => {
-      picksRef.current = before;
-      setPicks(before);
-      showToast("没保存上", humanError(err, "稍后再试"));
-    });
+    pendingSave.current = pendingSave.current
+      .then(async () => {
+        await putAppliancePicks({ picks: next });
+        savedPicks.current = next;
+        onSaved?.();
+      })
+      .catch((err) => {
+        if (picksRef.current === next) {
+          picksRef.current = savedPicks.current;
+          setPicks(savedPicks.current);
+        }
+        showToast("没保存上", humanError(err, "稍后再试"));
+      });
   }, []);
+
+  const movePick = useCallback(
+    (id: string, targetId: string) => {
+      const current = picksRef.current;
+      const source = current.find((pick) => pick.id === id);
+      if (!source || id === targetId) return;
+
+      const group = current.filter((pick) => pick.categoryId === source.categoryId);
+      const from = group.indexOf(source);
+      const to = group.findIndex((pick) => pick.id === targetId);
+      if (to < 0) return;
+
+      group.splice(from, 1);
+      group.splice(to, 0, source);
+      let index = 0;
+      commit(current.map((pick) =>
+        pick.categoryId === source.categoryId ? group[index++] : pick,
+      ));
+    },
+    [commit],
+  );
 
   const addPick = useCallback(
     (pick: AppliancePick) => {
@@ -1737,11 +1651,65 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
     [commit],
   );
 
+  const moveGroup = useCallback(
+    (id: string, targetId: string) => {
+      if (id === targetId) return;
+      const groups = groupPicks(picksRef.current);
+      const from = groups.findIndex((group) => group.id === id);
+      const to = groups.findIndex((group) => group.id === targetId);
+      if (from < 0 || to < 0) return;
+      const [moved] = groups.splice(from, 1);
+      groups.splice(to, 0, moved);
+      commit(groups.flatMap((group) => group.items));
+    },
+    [commit],
+  );
+
+  const duplicatePick = useCallback(
+    (id: string) => {
+      const current = picksRef.current;
+      const index = current.findIndex((pick) => pick.id === id);
+      if (index < 0) return;
+      const source = current[index];
+      const duplicate: AppliancePick = {
+        ...source,
+        id: crypto.randomUUID(),
+        price: "",
+        note: "",
+        createdAt: new Date().toISOString(),
+      };
+      const next = [...current];
+      next.splice(index + 1, 0, duplicate);
+      commit(next, () => showToast(`已再添一份：${source.name}`));
+    },
+    [commit],
+  );
+
+  /** 参数库整份落盘：乐观更新 + 失败回滚，跟 picks 一个路子 */
+  const commitLibrary = useCallback((next: ApplianceLibraryItem[]) => {
+    const before = libraryRef.current;
+    libraryRef.current = next;
+    setLibrary(next);
+    putApplianceLibrary({ items: next }).catch((err) => {
+      libraryRef.current = before;
+      setLibrary(before);
+      showToast("参数库没保存上", humanError(err, "稍后再试"));
+    });
+  }, []);
+
+  /** AI 新查出来的参数立刻进库；同品类同型号的旧条目换成新的 */
+  const upsertLibraryItem = useCallback(
+    (item: ApplianceLibraryItem) => {
+      const key = libraryItemKey(item);
+      commitLibrary([...libraryRef.current.filter((entry) => libraryItemKey(entry) !== key), item]);
+    },
+    [commitLibrary],
+  );
+
   const removePick = useCallback(
     (id: string) => {
       commit(picksRef.current.filter((pick) => pick.id !== id));
-      setSelectedIds((prev) => prev.filter((item) => item !== id));
-      showToast("已从待选移除");
+      showToast("已从我选的家电移除");
     },
     [commit],
   );
@@ -1749,26 +1717,78 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
   const updatePick = useCallback(
     (id: string, patch: Partial<AppliancePick>) => {
       commit(picksRef.current.map((pick) => (pick.id === id ? { ...pick, ...patch } : pick)));
+      // 只为尚未入库的型号保存新参数，不用待选记录覆盖已有模板。
+      const sheet = patch.sheet;
+      if (!sheet) return;
+      const target = picksRef.current.find((pick) => pick.id === id);
+      if (target) {
+        const key = libraryItemKey(target);
+        if (libraryRef.current.some((item) => libraryItemKey(item) === key)) return;
+        upsertLibraryItem({
+          id: crypto.randomUUID(),
+          categoryId: patch.categoryId ?? target.categoryId,
+          name: patch.name ?? target.name,
+          brand: sheet.identity.brand ?? target.brand,
+          series: sheet.identity.series ?? target.series,
+          model: sheet.identity.model ?? target.model,
+          refPrice: sheet.refPrice ?? target.refPrice,
+          image: patch.image ?? target.image,
+          source: target.source,
+          sheet,
+          createdAt: target.createdAt || new Date().toISOString(),
+        });
+      }
     },
-    [commit],
+    [commit, upsertLibraryItem],
   );
 
-  const toggleSelect = useCallback((id: string) => {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  }, []);
-
   const categoryPicks = useMemo(
-    () => picks.filter((pick) => pick.categoryId === category.id),
-    [picks, category.id],
+    () => (category ? picks.filter((pick) => pick.categoryId === category.id) : picks),
+    [picks, category],
   );
 
   const switchCategory = (id: string) => {
     setCategoryId(id);
-    setSelectedIds([]);
     setPickDetailId(null);
   };
 
+  const saveFromDialog = useCallback(
+    (incoming: AppliancePick[]) => {
+      commit([...picksRef.current, ...incoming]);
+    },
+    [commit],
+  );
+
   const pickDetail = pickDetailId ? (picks.find((entry) => entry.id === pickDetailId) ?? null) : null;
+  const totalPrice = sumPickPrices(picks);
+  const pricedCount = picks.filter((pick) => pickPriceValue(pick.price) > 0).length;
+
+  const exportPicks = async () => {
+    if (exporting || !picks.length) return;
+    setExporting(true);
+    try {
+      const groups = groupPicks(picks).map(({ category, items }) => ({
+        name: category?.name ?? "其他家电",
+        items,
+      }));
+      const image = await createApplianceListImage(groups);
+      const url = URL.createObjectURL(image);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "我选的家电.png";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      // The browser may start reading the URL after the click event returns.
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (err) {
+      showToast("没导出图片", humanError(err, "稍后再试"));
+    } finally {
+      setExporting(false);
+    }
+  };
+  const exportLabel = exporting ? "正在生成图片" : "导出家电清单图片";
+  const exportDisabled = exporting || !picks.length;
 
   // 进/出详情页都回到顶部，不然停在列表滚动位置（移动端滚 .m-viewport，桌面端滚 window）
   useEffect(() => {
@@ -1789,65 +1809,156 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
         <PickDetailPage
           pick={pick}
           mobile={mobile}
-          selected={selectedIds.includes(pick.id)}
           onBack={() => setPickDetailId(null)}
-          onToggleSelect={() => toggleSelect(pick.id)}
           onRemove={() => {
             removePick(pick.id);
             setPickDetailId(null);
-            showToast("已从待选移除");
+            showToast("已从我选的家电移除");
           }}
           onUpdate={(patch) => updatePick(pick.id, patch)}
+          onChangeImage={() => setImageForId(pick.id)}
         />
+        {imageForId === pick.id ? (
+          <ApplianceImageDialog
+            title={pick.name}
+            query={applianceImageQuery(pick)}
+            current={pick.image}
+            onClose={() => setImageForId(null)}
+            onPick={(raw) => {
+              updatePick(pick.id, { image: raw });
+              setImageForId(null);
+              showToast(raw ? "产品图已保存" : "已去掉这张图");
+            }}
+          />
+        ) : null}
       </div>
     );
   }
 
   return (
-    <div className="glass m-card" style={{ padding: mobile ? "14px 14px 16px" : "18px 22px 20px", borderRadius: 18, display: "flex", flexDirection: "column", gap: 12 }}>
-      <CardHead
-        title="🔌 家电选购"
-        sub={`${APPLIANCE_CATEGORIES.length} 类 · 待选 ${picks.length} 台 · 参数对比 + AI`}
-      />
-      <div className="lb">先选品类</div>
-      <CategoryPicker value={category.id} onChange={switchCategory} mobile={mobile} />
-      <Tabs value={tab} onChange={setTab} mobile={mobile} />
-
-      {loadError ? <ErrorNote text={loadError} /> : null}
-
-      {tab === "picks" ? (
-        <PicksPanel
-          category={category}
-          mobile={mobile}
-          picks={categoryPicks}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
-          onOpen={setPickDetailId}
-          onAdd={addPick}
-          onRemove={removePick}
-          onGoCompare={() => setTab("compare")}
-        />
+    <div className={"appliance-doc" + (mobile ? " is-mobile" : "")}>
+      {mobile ? (
+        <header className="m-nav-header">
+          <h1 className="m-nav-title">家电选购</h1>
+          <div className="m-nav-actions">
+            <button type="button" className="m-nav-circle-btn appliance-export" disabled={exportDisabled} aria-label={exportLabel} title={exportLabel} onClick={exportPicks}>
+              <Download size={20} aria-hidden="true" />
+            </button>
+            <button type="button" className="m-nav-circle-btn" aria-label="家电库" title="家电库" onClick={() => setLibraryOpen(true)}>
+              <Library size={20} aria-hidden="true" />
+            </button>
+            <button type="button" className="m-nav-circle-btn" aria-label="添加家电" title="添加家电" onClick={() => setAddOpen(true)}>
+              <Plus size={20} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
       ) : null}
+      <section className={mobile ? "appliance-card" : "glass m-card appliance-card"}>
+        {mobile ? null : (
+          <header className="appliance-card-head">
+            <h2>我选的家电</h2>
+            <div className="appliance-card-actions">
+              <button type="button" className="g-btn appliance-export" disabled={exportDisabled} aria-label={exportLabel} onClick={exportPicks}>
+                {exporting ? "正在生成图片" : "导出图片"}
+              </button>
+              <button type="button" className="g-btn" onClick={() => setLibraryOpen(true)}>家电库</button>
+              <button type="button" className="g-btn g-btn-primary" onClick={() => setAddOpen(true)}>＋ 添加家电</button>
+            </div>
+          </header>
+        )}
+        <div className={mobile ? "glass appliance-panel appliance-summary" : "card-inset appliance-summary"}>
+          <div>
+            <span className="appliance-summary-label">已填到手价合计</span>
+            <strong>{totalPrice > 0 ? yuan(totalPrice) : "¥0"}</strong>
+          </div>
+          <div className="appliance-summary-note">
+            <span>{picks.length} 台在册 · {pricedCount} 台已定价</span>
+            <span className="appliance-summary-pending">{picks.length - pricedCount} 台待填价</span>
+            <span>参数 {library.length} 条在库</span>
+          </div>
+        </div>
+        <div className={mobile ? "appliance-tools glass appliance-panel" : "appliance-tools"}>
+          <Tabs value={tab} onChange={setTab} mobile={mobile} />
+          <CategoryPicker value={categoryId} total={picks.length} onChange={switchCategory} mobile={mobile} />
+        </div>
 
-      {tab === "compare" ? (
-        <ComparePanel
-          mobile={mobile}
-          picks={picks}
-          selectedIds={selectedIds}
-          onGoPicks={() => setTab("picks")}
-        />
-      ) : null}
+        {loadError ? <ErrorNote text={loadError} /> : null}
 
-      {tab === "advice" ? (
-        <AdvicePanel
-          category={category}
-          mobile={mobile}
-          picks={categoryPicks}
-          onAdd={addPick}
-        />
-      ) : null}
+        {tab === "picks" ? (
+          <PicksPanel
+            key={categoryId}
+            mobile={mobile}
+            picks={categoryPicks}
+            onOpen={setPickDetailId}
+            onAddClick={() => setAddOpen(true)}
+            onDuplicate={duplicatePick}
+            onRemove={removePick}
+            onMove={movePick}
+            onMoveGroup={moveGroup}
+          />
+        ) : null}
 
-      {tab === "guide" ? <GuidePanel category={category} mobile={mobile} /> : null}
+        {tab === "compare" ? (
+          category ? (
+            <ComparePanel mobile={mobile} picks={categoryPicks} onGoPicks={() => setTab("picks")} />
+          ) : (
+            <NeedCategoryNote what="参数对比按品类比，先在上面点一个品类（比如冰箱）。不用再勾选，定下的都拿来比。" />
+          )
+        ) : null}
+
+        {tab === "advice" ? (
+          category ? (
+            <AdvicePanel category={category} mobile={mobile} picks={categoryPicks} onAdd={addPick} />
+          ) : (
+            <NeedCategoryNote what="AI 推荐是按品类排的，先在上面点一个品类（比如冰箱）。" />
+          )
+        ) : null}
+
+        {tab === "guide" ? (
+          category ? <GuidePanel category={category} mobile={mobile} /> : <NeedCategoryNote what="选购要点按品类分，先在上面点一个品类。" />
+        ) : null}
+
+        {addOpen ? (
+          <AddApplianceDialog
+            mobile={mobile}
+            initialCategoryId={category?.id}
+            library={library}
+            libraryStatus={libraryStatus}
+            onClose={() => setAddOpen(false)}
+            onLibraryUpsert={upsertLibraryItem}
+            onSave={(incoming) => {
+              saveFromDialog(incoming);
+              setAddOpen(false);
+            }}
+          />
+        ) : null}
+
+        {libraryOpen ? (
+          <ApplianceLibraryDialog
+            mobile={mobile}
+            items={library}
+            onClose={() => setLibraryOpen(false)}
+            onAddToPicks={(item) => {
+              const pick = libraryItemToPick(item);
+              saveFromDialog([pick]);
+              showToast(`已加入我选的家电：${pick.name}`);
+            }}
+            onRemove={(id) => {
+              commitLibrary(libraryRef.current.filter((item) => item.id !== id));
+              showToast("已从家电库删除");
+            }}
+          />
+        ) : null}
+      </section>
+    </div>
+  );
+}
+
+function NeedCategoryNote({ what }: { what: string }) {
+  return (
+    <div className="card-inset" style={{ padding: "16px", borderRadius: 14, display: "flex", flexDirection: "column", gap: 5 }}>
+      <div style={{ fontSize: 13, fontWeight: 700 }}>先选一个品类</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.65 }}>{what}</div>
     </div>
   );
 }
