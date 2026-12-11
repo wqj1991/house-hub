@@ -1,4 +1,9 @@
-import { pickPriceValue, sumPickPrices, type AppliancePick } from "@house/core";
+import {
+  effectiveAppliancePrice,
+  pickPriceValue,
+  sumPickPrices,
+  type AppliancePick,
+} from "@house/core";
 
 type ExportGroup = { name: string; items: AppliancePick[] };
 
@@ -40,7 +45,7 @@ export async function createApplianceListImage(
   if (!ctx) throw new Error("当前浏览器不支持生成图片");
 
   const picks = groups.flatMap(({ items }) => items);
-  const priced = picks.filter((pick) => pickPriceValue(pick.price) > 0).length;
+  const priced = picks.filter((pick) => pickPriceValue(effectiveAppliancePrice(pick)) > 0).length;
   const textWidth = RIGHT - MARGIN - ROW_INSET * 2 - PRICE_WIDTH - 20;
   const layout = groups.map(({ name, items }) => ({
     name,
@@ -53,7 +58,7 @@ export async function createApplianceListImage(
         [pick.brand, pick.series, pick.model].filter(Boolean).join(" · "),
         textWidth,
       );
-      const rawPrice = pick.price.trim();
+      const rawPrice = effectiveAppliancePrice(pick).trim();
       const value = pickPriceValue(rawPrice);
       ctx.font = `600 20px ${FONT}`;
       const price = wrapText(

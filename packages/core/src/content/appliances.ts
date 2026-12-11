@@ -1925,6 +1925,37 @@ export const applianceSheetSchema = z.object({
   confidence: applianceConfidenceSchema.default("medium"),
 });
 
+/** 报价场次：预热 / 预售 / 12.12 当天 / 返场；空串＝老数据或用户不想标。 */
+export const APPLIANCE_QUOTE_PHASES = ["", "warmup", "presale", "day", "return"] as const;
+export type ApplianceQuotePhase = (typeof APPLIANCE_QUOTE_PHASES)[number];
+export const APPLIANCE_QUOTE_PHASE_LABEL: Record<ApplianceQuotePhase, string> = {
+  "": "不标注",
+  warmup: "预热",
+  presale: "预售",
+  day: "12.12 当天",
+  return: "返场",
+};
+export const applianceQuotePhaseSchema = z.enum(APPLIANCE_QUOTE_PHASES).default("");
+
+export const applianceQuoteSchema = z.object({
+  id: z.string().min(1),
+  platform: z.string().trim().min(1),
+  price: z.string().regex(/^\d+(?:\.\d{1,2})?$/).refine(
+    (price) => Number.isFinite(Number(price)) && Number(price) > 0,
+    "请输入大于 0 的到手价",
+  ),
+  /** 场次：区分预热价、预售定金价、12/12 当天价和返场价 */
+  phase: applianceQuotePhaseSchema,
+  /** 记录时间（datetime-local，如 2026-12-12T00:00）；空＝老数据没记 */
+  checkedAt: z.string().default(""),
+  /** 券 / 条件 / 赠品 / 安装费，随这条报价走，不挤商品备注 */
+  note: z.string().default(""),
+  /** 商品链接，方便当天回去核对 */
+  url: z.string().default(""),
+});
+
+export type ApplianceQuote = z.infer<typeof applianceQuoteSchema>;
+
 /** 一台待选机器：手动新增，或从 AI 推荐里一键加进来。 */
 export const appliancePickSchema = z.object({
   id: z.string().min(1),
@@ -1938,6 +1969,10 @@ export const appliancePickSchema = z.object({
   model: z.string().default(""),
   /** 到手价，用户自己填，写文本（"4599 元 / 国补后 3999"）比数字更好用 */
   price: z.string().default(""),
+  /** 心理价位 / 目标到手价；空＝没设。和当前选中报价比，算「还差多少」 */
+  targetPrice: z.string().default(""),
+  quotes: z.array(applianceQuoteSchema).optional(),
+  selectedQuoteId: z.string().min(1).nullable().optional(),
   /** AI 参考价区间，跟 sheet.refPrice 同步存一份，没参数表也能看 */
   refPrice: z.string().default(""),
   /** 备注：适合谁、为什么留着、哪家店 */
@@ -2015,6 +2050,7 @@ export function libraryItemToPick(item: ApplianceLibraryItem): AppliancePick {
     series: item.series,
     model: item.model,
     price: "",
+    targetPrice: "",
     refPrice: item.refPrice || item.sheet.refPrice || "",
     note: "",
     image: item.image,
@@ -2114,9 +2150,29 @@ export function pickPriceValue(price: string): number {
   return match[2] ? value * 10000 : value;
 }
 
-/** 家电库合计：只算用户自己填的价，AI 参考价不参与。 */
+export function selectedApplianceQuote(pick: AppliancePick): ApplianceQuote | undefined {
+  return pick.quotes?.find((quote) => quote.id === pick.selectedQuoteId);
+}
+
+export function effectiveAppliancePrice(pick: AppliancePick): string {
+  return selectedApplianceQuote(pick)?.price ?? pick.price;
+}
+
+/**
+ * 目标价与当前价（选中报价或手填价）的差额。
+ * 两边都必须是正数才算得出来；没设目标价或还没填价时返回 null。
+ * gap > 0 表示当前价高于目标，gap <= 0 表示已经达到/低于目标。
+ */
+export function applianceTargetGap(pick: AppliancePick): { target: number; current: number; gap: number } | null {
+  const target = pickPriceValue(pick.targetPrice ?? "");
+  const current = pickPriceValue(effectiveAppliancePrice(pick));
+  if (target <= 0 || current <= 0) return null;
+  return { target, current, gap: current - target };
+}
+
+/** 每台只计选中的报价或手填价，AI 参考价不参与。 */
 export function sumPickPrices(picks: AppliancePick[]): number {
-  return picks.reduce((sum, pick) => sum + pickPriceValue(pick.price), 0);
+  return picks.reduce((sum, pick) => sum + pickPriceValue(effectiveAppliancePrice(pick)), 0);
 }
 
 /** 对比表：把几台机器的参数按「分组 + 参数名」对齐，缺的留空。 */

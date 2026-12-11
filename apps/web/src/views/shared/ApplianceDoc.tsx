@@ -12,19 +12,28 @@ import {
   APPLIANCE_CATEGORIES,
   APPLIANCE_PARAM_LEVEL_LABEL,
   APPLIANCE_PARAM_LEVEL_ORDER,
+  APPLIANCE_QUOTE_PHASE_LABEL,
+  APPLIANCE_QUOTE_PHASES,
+  applianceQuoteSchema,
+  applianceTargetGap,
   buildCompareRows,
+  effectiveAppliancePrice,
   findApplianceCategory,
   libraryItemKey,
   libraryItemToPick,
   pickPriceValue,
+  selectedApplianceQuote,
   sumPickPrices,
   type ApplianceAdvice,
   type ApplianceAdviceItem,
   type ApplianceCategory,
   type ApplianceLibraryItem,
   type ApplianceParamLevel,
+  type ApplianceParamRow,
   type ApplianceParameterSheet,
   type AppliancePick,
+  type ApplianceQuote,
+  type ApplianceQuotePhase,
 } from "@house/core";
 import {
   fetchApplianceLibrary,
@@ -85,7 +94,7 @@ const LEVEL_COLOR: Record<ApplianceParamLevel, string> = {
 
 /** 「4599」→「¥4,599」；没填价就不显示。 */
 function yuan(value: number): string {
-  return value > 0 ? `¥${value.toLocaleString("zh-CN", { maximumFractionDigits: 0 })}` : "待填价";
+  return value > 0 ? `¥${value.toLocaleString("zh-CN", { maximumFractionDigits: 2 })}` : "待填价";
 }
 
 const LEVEL_SECTION: Record<ApplianceParamLevel, { title: string; sub: string }> = {
@@ -275,7 +284,10 @@ function PickRow({
   onRemove: () => void;
 }) {
   const category = findApplianceCategory(pick.categoryId);
-  const price = pickPriceValue(pick.price);
+  const quote = selectedApplianceQuote(pick);
+  const priceText = effectiveAppliancePrice(pick);
+  const price = pickPriceValue(priceText);
+  const targetGap = applianceTargetGap(pick);
   return (
     <div
       className="appliance-pick-row"
@@ -298,11 +310,30 @@ function PickRow({
             {pick.source === "ai" ? <span>AI 推荐</span> : null}
             <span>{pick.sheet ? `${pick.sheet.params.length} 项参数` : "未补参数"}</span>
             {pick.refPrice ? <span>参考 {pick.refPrice}</span> : null}
-            {price > 0 && /[^\d\s,.¥￥元]/.test(pick.price) ? <span>{pick.price}</span> : null}
+            {quote ? <span>{quote.platform}{quote.phase ? ` · ${APPLIANCE_QUOTE_PHASE_LABEL[quote.phase]}` : ""}</span> : null}
+            {pick.targetPrice ? (
+              <span
+                style={{
+                  fontWeight: 700,
+                  color: targetGap
+                    ? targetGap.gap > 0 ? "var(--accent-coral)" : "var(--accent-emerald)"
+                    : "var(--text-dim)",
+                }}
+              >
+                {targetGap
+                  ? targetGap.gap > 0
+                    ? `距目标 +${yuan(targetGap.gap)}`
+                    : targetGap.gap === 0
+                      ? "已达目标"
+                      : `低于目标 ${yuan(-targetGap.gap)}`
+                  : `目标 ${pick.targetPrice}`}
+              </span>
+            ) : null}
+            {price > 0 && /[^\d\s,.¥￥元]/.test(priceText) ? <span>{priceText}</span> : null}
           </span>
         </span>
         <span className={"appliance-pick-price" + (price > 0 ? "" : " is-missing")}>
-          {price > 0 ? yuan(price) : pick.price.trim() || "待填价"}
+          {price > 0 ? yuan(price) : priceText.trim() || "待填价"}
         </span>
         {mobile ? null : <span className="row-chevron" aria-hidden="true">›</span>}
       </button>
@@ -387,6 +418,191 @@ function PickInfoEditor({
   );
 }
 
+/** 平台报价的固定选项；老数据里的自定义平台会在编辑时临时补到列表里，不丢。 */
+const QUOTE_PLATFORMS = ["京东自营", "天猫官旗", "拼多多百亿", "抖音", "线下门店"] as const;
+
+/** datetime-local 的默认值：本地时间，不带秒。 */
+function nowLocalInput(): string {
+  const d = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** 把 2026-12-12T00:00 显示成 12/12 00:00；老数据格式不对就原样显示。 */
+function formatQuoteTime(value: string): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getMonth() + 1}/${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** 用户可能只贴了 jd.com/...，补一个协议再当链接用。 */
+function quoteHref(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
+/** 场次色标：预售黄、12/12 当天蓝、返场绿，未标注走次级文字色。 */
+function phaseColor(phase: ApplianceQuotePhase): string {
+  if (phase === "presale") return "var(--accent-amber)";
+  if (phase === "day") return "var(--accent-cyan)";
+  if (phase === "return") return "var(--accent-emerald)";
+  return "var(--text-sub)";
+}
+
+function PickQuotes({
+  pick,
+  onUpdate,
+}: {
+  pick: AppliancePick;
+  onUpdate: (patch: Partial<AppliancePick>) => void;
+}) {
+  const [editor, setEditor] = useState<ApplianceQuote | "new" | null>(null);
+  const [invalid, setInvalid] = useState(false);
+  const quotes = pick.quotes ?? [];
+  const selected = selectedApplianceQuote(pick);
+  const platformOptions =
+    editor !== null && editor !== "new" && editor.platform && !QUOTE_PLATFORMS.some((p) => p === editor.platform)
+      ? [editor.platform, ...QUOTE_PLATFORMS]
+      : [...QUOTE_PLATFORMS];
+
+  const open = (quote: ApplianceQuote | "new") => {
+    setInvalid(false);
+    setEditor(quote);
+  };
+
+  return (
+    <section aria-label="平台报价" style={{ display: "grid", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <strong>平台报价</strong>
+        {editor === null ? (
+          <button type="button" className="g-btn" onClick={() => open("new")}>
+            添加报价
+          </button>
+        ) : null}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--text-sub)" }}>
+        {selected ? `合计采用：${selected.platform} ${yuan(Number(selected.price))}` : "未选用报价时，合计采用手填到手价。"}
+      </div>
+      {quotes.map((quote) => (
+        <div key={quote.id} className="card-inset" style={{ padding: 8, display: "grid", gap: 4 }}>
+          <strong style={{ overflowWrap: "anywhere" }}>{quote.platform} · {yuan(Number(quote.price))}</strong>
+          {quote.phase || quote.checkedAt || quote.note || quote.url ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 10px", fontSize: 11.5, lineHeight: 1.55, color: "var(--text-sub)" }}>
+              {quote.phase ? <span style={{ color: phaseColor(quote.phase), fontWeight: 700 }}>{APPLIANCE_QUOTE_PHASE_LABEL[quote.phase]}</span> : null}
+              {quote.checkedAt ? <span>{formatQuoteTime(quote.checkedAt)}</span> : null}
+              {quote.note ? <span style={{ overflowWrap: "anywhere" }}>{quote.note}</span> : null}
+              {quote.url ? <a href={quoteHref(quote.url)} target="_blank" rel="noreferrer" style={{ color: "var(--accent-cyan)" }}>商品链接</a> : null}
+            </div>
+          ) : null}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            <button type="button" className="g-btn" onClick={() => onUpdate({
+              selectedQuoteId: selected?.id === quote.id ? null : quote.id,
+            })}>
+              {selected?.id === quote.id ? "取消选用" : "选用此价"}
+            </button>
+            <button type="button" className="g-btn" onClick={() => open(quote)}>编辑</button>
+            <button type="button" className="g-btn" onClick={() => {
+              if (editor !== "new" && editor?.id === quote.id) setEditor(null);
+              const remaining = quotes.filter((item) => item.id !== quote.id);
+              onUpdate(selected?.id === quote.id
+                ? { quotes: remaining, selectedQuoteId: null }
+                : { quotes: remaining });
+            }}>删除</button>
+          </div>
+        </div>
+      ))}
+      {editor ? (
+        <form
+          key={editor === "new" ? "new" : editor.id}
+          style={{ display: "grid", gap: 8 }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const result = applianceQuoteSchema.safeParse({
+              id: editor === "new" ? crypto.randomUUID() : editor.id,
+              platform: data.get("platform"),
+              price: String(data.get("quotePrice") ?? "").trim(),
+              phase: data.get("phase"),
+              checkedAt: String(data.get("checkedAt") ?? "").trim(),
+              note: String(data.get("note") ?? "").trim(),
+              url: String(data.get("url") ?? "").trim(),
+            });
+            if (!result.success) {
+              setInvalid(true);
+              return;
+            }
+            const quote = result.data;
+            onUpdate({ quotes: editor === "new"
+              ? [...quotes, quote]
+              : quotes.map((item) => item.id === quote.id ? quote : item) });
+            setEditor(null);
+          }}
+        >
+          <label style={{ display: "grid", gap: 4 }}>
+            平台
+            <select
+              name="platform"
+              defaultValue={editor === "new" ? QUOTE_PLATFORMS[0] : editor.platform}
+              required
+              style={inputStyle}
+            >
+              {platformOptions.map((platform) => (
+                <option key={platform} value={platform}>{platform}</option>
+              ))}
+            </select>
+          </label>
+          <label style={{ display: "grid", gap: 4 }}>
+            到手价（元）
+            <input name="quotePrice" inputMode="decimal" defaultValue={editor === "new" ? "" : editor.price} required style={inputStyle} />
+          </label>
+          <label style={{ display: "grid", gap: 4 }}>
+            场次
+            <select name="phase" defaultValue={editor === "new" ? "" : (editor.phase ?? "")} style={inputStyle}>
+              {APPLIANCE_QUOTE_PHASES.map((phase) => (
+                <option key={phase || "none"} value={phase}>{APPLIANCE_QUOTE_PHASE_LABEL[phase]}</option>
+              ))}
+            </select>
+          </label>
+          <label style={{ display: "grid", gap: 4 }}>
+            记录时间
+            <input
+              name="checkedAt"
+              type="datetime-local"
+              defaultValue={editor === "new" ? nowLocalInput() : (editor.checkedAt ?? "")}
+              style={inputStyle}
+            />
+          </label>
+          <label style={{ display: "grid", gap: 4 }}>
+            券 / 条件
+            <input
+              name="note"
+              defaultValue={editor === "new" ? "" : (editor.note ?? "")}
+              placeholder="如：满 5000−400 + 国补 15% + 含安装"
+              style={inputStyle}
+            />
+          </label>
+          <label style={{ display: "grid", gap: 4 }}>
+            商品链接
+            <input
+              name="url"
+              inputMode="url"
+              defaultValue={editor === "new" ? "" : (editor.url ?? "")}
+              placeholder="https://item.jd.com/…"
+              style={inputStyle}
+            />
+          </label>
+          {invalid ? <ErrorNote text="请填写平台和大于 0 的到手价，价格最多保留两位小数。" /> : null}
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <button type="button" className="g-btn" onClick={() => setEditor(null)}>取消</button>
+            <button type="submit" className="g-btn g-btn-primary">保存报价</button>
+          </div>
+        </form>
+      ) : null}
+    </section>
+  );
+}
+
 function PickDetailPage({
   pick,
   mobile,
@@ -408,10 +624,12 @@ function PickDetailPage({
   const [error, setError] = useState<string | null>(null);
   const [priceDraft, setPriceDraft] = useState(pick.price);
   const [refDraft, setRefDraft] = useState(pick.refPrice);
+  const [targetDraft, setTargetDraft] = useState(pick.targetPrice ?? "");
   useEffect(() => {
     setPriceDraft(pick.price);
     setRefDraft(pick.refPrice);
-  }, [pick.price, pick.refPrice]);
+    setTargetDraft(pick.targetPrice ?? "");
+  }, [pick.price, pick.refPrice, pick.targetPrice]);
   const commitPrice = () => {
     const next = priceDraft.trim();
     if (next !== pick.price) onUpdate({ price: next });
@@ -420,6 +638,11 @@ function PickDetailPage({
     const next = refDraft.trim();
     if (next !== pick.refPrice) onUpdate({ refPrice: next });
   };
+  const commitTarget = () => {
+    const next = targetDraft.trim();
+    if (next !== (pick.targetPrice ?? "")) onUpdate({ targetPrice: next });
+  };
+  const targetGap = applianceTargetGap(pick);
   const category = findApplianceCategory(pick.categoryId);
 
   const fill = async () => {
@@ -523,7 +746,7 @@ function PickDetailPage({
           </div>
         ))}
         <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12.5, lineHeight: 1.6 }}>
-          <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>售价</span>
+          <span style={{ flex: "0 0 auto", color: "var(--text-dim)" }}>手填到手价</span>
           <input
             value={priceDraft}
             onChange={(event) => setPriceDraft(event.target.value)}
@@ -549,6 +772,47 @@ function PickDetailPage({
               padding: "2px 0",
             }}
           />
+        </div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12.5, lineHeight: 1.6 }}>
+          <span style={{ flex: "0 0 auto", color: "var(--text-dim)" }}>目标价</span>
+          <input
+            value={targetDraft}
+            onChange={(event) => setTargetDraft(event.target.value)}
+            onBlur={commitTarget}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur();
+              if (event.key === "Escape") {
+                setTargetDraft(pick.targetPrice ?? "");
+                event.currentTarget.blur();
+              }
+            }}
+            placeholder="心理价位，如 6800"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              font: "inherit",
+              fontWeight: 700,
+              color: "var(--text-main)",
+              background: "transparent",
+              border: "none",
+              borderBottom: "1px dashed var(--glass-border-subtle)",
+              outline: "none",
+              padding: "2px 0",
+            }}
+          />
+          {targetGap ? (
+            <span
+              style={{
+                flex: "0 0 auto",
+                fontSize: 11.5,
+                fontWeight: 700,
+                color: targetGap.gap > 0 ? "var(--accent-coral)" : "var(--accent-emerald)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {targetGap.gap > 0 ? `还差 ${yuan(targetGap.gap)}` : targetGap.gap === 0 ? "已达目标" : `低于目标 ${yuan(-targetGap.gap)}`}
+            </span>
+          ) : null}
         </div>
         <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12.5, lineHeight: 1.6 }}>
           <span style={{ flex: "0 0 40px", color: "var(--text-dim)" }}>参考价</span>
@@ -580,6 +844,10 @@ function PickDetailPage({
         {!editingInfo && pick.note ? (
           <div style={{ marginTop: 2, fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>{pick.note}</div>
         ) : null}
+      </div>
+
+      <div className="card-inset" style={cardStyle}>
+        <PickQuotes pick={pick} onUpdate={onUpdate} />
       </div>
 
       <div className="card-inset" style={cardStyle}>
@@ -826,7 +1094,7 @@ function ComparePanel({
               }}
             >
               <span style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.4 }}>{pick.name}</span>
-              <span style={{ fontSize: 11, color: "var(--accent-cyan)", fontWeight: 700 }}>{pick.price || "未记价"}</span>
+              <span style={{ fontSize: 11, color: "var(--accent-cyan)", fontWeight: 700 }}>{effectiveAppliancePrice(pick) || "未记价"}</span>
             </div>
           ))}
 
@@ -896,7 +1164,336 @@ function ComparePanel({
  * 指南
  * ------------------------------------------------------------------ */
 
-function GuidePanel({ category, mobile }: { category: ApplianceCategory; mobile: boolean }) {
+interface GuideKeyTerm {
+  label: string;
+  keywords: string[];
+}
+
+/** 每个品类在「按你选的机器看」里优先展示的几项；没列到的品类回退到参数表前 6 项。 */
+const GUIDE_KEY_TERMS: Record<string, GuideKeyTerm[]> = {
+  fridge: [
+    { label: "总容积", keywords: ["总容积", "容量"] },
+    { label: "机身尺寸", keywords: ["机身尺寸", "外形尺寸", "尺寸"] },
+    { label: "散热方式", keywords: ["散热"] },
+    { label: "能效 / 耗电", keywords: ["能效", "耗电"] },
+    { label: "噪音", keywords: ["噪音"] },
+    { label: "循环 / 风道", keywords: ["循环", "风道"] },
+    { label: "冷冻能力", keywords: ["冷冻能力"] },
+    { label: "90° 开门", keywords: ["开门"] },
+  ],
+  washer: [
+    { label: "洗涤 / 烘干容量", keywords: ["容量"] },
+    { label: "机身尺寸", keywords: ["机身尺寸", "尺寸"] },
+    { label: "排水方式", keywords: ["排水"] },
+    { label: "能效 / 水效", keywords: ["能效", "水效"] },
+    { label: "噪音", keywords: ["噪音"] },
+    { label: "电机 / 转速", keywords: ["电机", "转速"] },
+  ],
+  dryer: [
+    { label: "烘干容量", keywords: ["容量"] },
+    { label: "机身尺寸", keywords: ["机身尺寸", "尺寸"] },
+    { label: "排水方式", keywords: ["排水"] },
+    { label: "能效", keywords: ["能效"] },
+    { label: "噪音", keywords: ["噪音"] },
+  ],
+  ac: [
+    { label: "匹数 / 适用面积", keywords: ["匹数", "适用面积"] },
+    { label: "能效", keywords: ["能效"] },
+    { label: "噪音", keywords: ["噪音"] },
+    { label: "冷媒", keywords: ["冷媒", "制冷剂"] },
+    { label: "外机尺寸", keywords: ["外机"] },
+    { label: "新风 / 开孔", keywords: ["新风", "开孔"] },
+  ],
+  hood: [
+    { label: "风量", keywords: ["风量"] },
+    { label: "风压", keywords: ["风压"] },
+    { label: "噪音", keywords: ["噪音"] },
+    { label: "烟管口径", keywords: ["管径", "烟管", "口径"] },
+    { label: "安装高度", keywords: ["安装高度", "距灶"] },
+  ],
+  dishwasher: [
+    { label: "容量", keywords: ["容量", "套"] },
+    { label: "机身尺寸", keywords: ["机身尺寸", "尺寸"] },
+    { label: "水效 / 能效", keywords: ["水效", "能效"] },
+    { label: "噪音", keywords: ["噪音"] },
+    { label: "安装 / 进水排水", keywords: ["安装", "进水", "排水"] },
+  ],
+  waterHeater: [
+    { label: "升数 / 热水能力", keywords: ["升数", "容量", "热水"] },
+    { label: "燃气 / 电", keywords: ["燃气", "电"] },
+    { label: "排烟 / 安装", keywords: ["排烟", "烟道", "安装"] },
+    { label: "能效", keywords: ["能效"] },
+  ],
+  tv: [
+    { label: "尺寸", keywords: ["尺寸", "英寸"] },
+    { label: "分辨率 / 刷新率", keywords: ["分辨率", "刷新率"] },
+    { label: "接口", keywords: ["HDMI", "接口"] },
+    { label: "安装 / 挂架", keywords: ["挂架", "安装"] },
+  ],
+};
+
+function guideKeyTerms(category: ApplianceCategory): GuideKeyTerm[] {
+  return GUIDE_KEY_TERMS[category.id] ?? category.params.slice(0, 6).map((param) => ({
+    label: param.name,
+    keywords: [param.name],
+  }));
+}
+
+function normText(value: string): string {
+  return value.toLowerCase().replace(/[\s（）()]/g, "");
+}
+
+function findGuideRow(rows: ApplianceParamRow[], keywords: string[]): ApplianceParamRow | undefined {
+  return rows.find((row) => {
+    const name = normText(row.name);
+    const group = normText(row.group);
+    return keywords.some((keyword) => {
+      const key = normText(keyword);
+      return name.includes(key) || group.includes(key);
+    });
+  });
+}
+
+function guideValue(rows: ApplianceParamRow[], keywords: string[]): string {
+  return findGuideRow(rows, keywords)?.value.trim() ?? "";
+}
+
+function firstNumber(text: string): number {
+  const match = text.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : NaN;
+}
+
+/** 从参数表里挑出真正值得提醒的冲突，不做“什么都提醒”。 */
+function buildGuideCautions(categoryId: string, rows: ApplianceParamRow[]): string[] {
+  const out: string[] = [];
+  const add = (text: string) => {
+    if (text && !out.includes(text)) out.push(text);
+  };
+
+  const efficiency = guideValue(rows, ["能效", "水效"]);
+  if (efficiency && !/(一级|1级)/.test(efficiency)) {
+    add(`能效 / 水效是「${efficiency}」，不是一级，长期使用成本会高一些。`);
+  }
+
+  const noise = firstNumber(guideValue(rows, ["噪音"]));
+  const noiseLimit = categoryId === "hood" ? 65 : categoryId === "washer" || categoryId === "dryer" ? 52 : categoryId === "ac" ? 45 : 38;
+  if (Number.isFinite(noise) && noise > noiseLimit) {
+    add(`噪音 ${noise}dB，放客餐厅、开放空间或夜间使用要留意。`);
+  }
+
+  const door = guideValue(rows, ["开门"]);
+  if (door && /不支持|否/.test(door)) {
+    add("不支持 90° 开门，靠墙摆放时内抽屉 / 门篮可能拉不出来。");
+  }
+
+  const loop = guideValue(rows, ["循环", "风道"]);
+  if (loop && /单系统|共用/.test(loop)) {
+    add(`循环 / 风道是「${loop}」，冷藏冷冻可能串味，介意就选双系统 / 独立风道。`);
+  }
+
+  if (categoryId === "fridge") {
+    const size = guideValue(rows, ["机身尺寸", "外形尺寸", "尺寸"]);
+    const parts = size.split(/[×x*]/);
+    const width = firstNumber(parts[0] ?? "");
+    const depth = firstNumber(parts[1] ?? "");
+    if (Number.isFinite(depth) && depth > 600) {
+      add(`机身深度 ${depth}mm，标准 600mm 橱柜会凸出；嵌入要按安装图留散热缝。`);
+    }
+    if (Number.isFinite(width) && width > 900) {
+      add(`机身宽度 ${width}mm，先量过道和开门轨迹，别只看柜内净宽。`);
+    }
+    const heat = guideValue(rows, ["散热"]);
+    if (heat && !/底部|前置|零嵌/.test(heat)) {
+      add(`散热方式是「${heat}」，嵌入前确认两侧 / 背部留缝。`);
+    }
+    const freeze = firstNumber(guideValue(rows, ["冷冻能力"]));
+    if (Number.isFinite(freeze) && freeze < 6) {
+      add(`冷冻能力 ${freeze}kg/12h，低于四口之家建议的 6kg/12h。`);
+    }
+    const climate = guideValue(rows, ["气候类型"]);
+    if (climate && !/ST|T(?![-a-z])/i.test(climate)) {
+      add(`气候类型是「${climate}」，放阳台 / 西晒厨房可能不够。`);
+    }
+  }
+
+  if (categoryId === "washer" || categoryId === "dryer") {
+    const type = guideValue(rows, ["类型", "洗烘", "烘干"]);
+    if (categoryId === "washer" && /洗烘一体/.test(type)) {
+      add("洗烘一体的烘干容量通常小于洗涤容量，连续烘干和绒毛清理要确认。");
+    }
+    const drain = guideValue(rows, ["排水"]);
+    if (drain && /上排水/.test(drain)) {
+      add("上排水需要排水泵，确认地漏位置和排水高度。");
+    }
+    const size = guideValue(rows, ["机身尺寸", "尺寸"]);
+    const depth = firstNumber(size.split(/[×x*]/)[1] ?? "");
+    if (Number.isFinite(depth) && depth > 600) {
+      add(`机身深度 ${depth}mm，嵌入柜体要留管线和门体空间。`);
+    }
+  }
+
+  if (categoryId === "ac") {
+    const refrigerant = guideValue(rows, ["冷媒", "制冷剂"]);
+    if (/R32/i.test(refrigerant)) {
+      add("R32 冷媒，安装和维修要按规范抽真空，别自己动管路。");
+    }
+    const outdoor = guideValue(rows, ["外机"]);
+    if (outdoor) {
+      add(`外机尺寸 / 重量是「${outdoor}」，先量机位、百叶和检修空间。`);
+    }
+    const fresh = guideValue(rows, ["新风"]);
+    if (fresh && /支持|有/.test(fresh)) {
+      add("带新风功能，安装前确认墙上开孔位置和孔径。");
+    }
+  }
+
+  if (categoryId === "hood") {
+    const pressure = firstNumber(guideValue(rows, ["风压"]));
+    if (Number.isFinite(pressure) && pressure < 300) {
+      add(`风压 ${pressure}Pa，高楼层 / 公共烟道建议 ≥300Pa，否则容易倒灌。`);
+    }
+    const duct = guideValue(rows, ["管径", "烟管", "口径"]);
+    if (duct && !/160|180/.test(duct)) {
+      add(`烟管口径是「${duct}」，先核对墙上开孔尺寸。`);
+    }
+  }
+
+  if (categoryId === "dishwasher") {
+    const capacity = firstNumber(guideValue(rows, ["容量", "套"]));
+    if (Number.isFinite(capacity) && capacity < 13) {
+      add(`容量 ${capacity} 套，家里人多或常洗锅建议 13 套以上。`);
+    }
+  }
+
+  if (categoryId === "waterHeater") {
+    const gas = guideValue(rows, ["燃气"]);
+    if (/燃气/.test(gas)) {
+      add("燃气热水器要确认排烟孔、燃气表位置和烟道走向。");
+    }
+  }
+
+  return out.slice(0, 6);
+}
+
+function PickGuide({ category, pick, mobile }: { category: ApplianceCategory; pick: AppliancePick; mobile: boolean }) {
+  const quote = selectedApplianceQuote(pick);
+  const priceText = effectiveAppliancePrice(pick);
+  const price = pickPriceValue(priceText);
+  const gap = applianceTargetGap(pick);
+  const rows = pick.sheet?.params ?? [];
+  const terms = guideKeyTerms(category);
+  const keyRows = terms.map((term) => ({ label: term.label, row: findGuideRow(rows, term.keywords) }));
+  const cautions = pick.sheet ? buildGuideCautions(category.id, rows) : [];
+  const missing = keyRows.filter((item) => !item.row).length;
+
+  return (
+    <div className="card-inset" style={{ padding: 12, display: "grid", gap: 9 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, overflowWrap: "anywhere" }}>{pick.name}</div>
+          <div style={{ marginTop: 2, fontSize: 11.5, color: "var(--text-dim)", overflowWrap: "anywhere" }}>
+            {[pick.brand, pick.series, pick.model].filter(Boolean).join(" · ") || "未标注品牌 / 型号"}
+          </div>
+        </div>
+        <div style={{ flex: "0 0 auto", textAlign: "right", fontSize: 12 }}>
+          {price > 0 ? (
+            <div style={{ color: "var(--accent-cyan)", fontWeight: 800 }}>
+              {quote ? `${quote.platform} · ` : ""}{yuan(price)}
+            </div>
+          ) : (
+            <div style={{ color: "var(--text-dim)" }}>还没填价</div>
+          )}
+          {gap ? (
+            <div style={{ marginTop: 2, fontSize: 11.5, fontWeight: 700, color: gap.gap > 0 ? "var(--accent-coral)" : "var(--accent-emerald)" }}>
+              {gap.gap > 0 ? `距目标 +${yuan(gap.gap)}` : gap.gap === 0 ? "已达目标" : `低于目标 ${yuan(-gap.gap)}`}
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {pick.sheet ? (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(2, minmax(0, 1fr))", gap: 6 }}>
+            {keyRows.map(({ label, row }) => (
+              <div
+                key={label}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "baseline",
+                  gap: 10,
+                  padding: "6px 8px",
+                  borderRadius: 8,
+                  background: "var(--card-inset-bg)",
+                }}
+              >
+                <span style={{ flex: "0 0 auto", fontSize: 11.5, color: "var(--text-dim)" }}>{label}</span>
+                <span
+                  style={{
+                    minWidth: 0,
+                    textAlign: "right",
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    color: row ? "var(--text-main)" : "var(--accent-amber)",
+                    overflowWrap: "anywhere",
+                  }}
+                >
+                  {row?.value || "未找到"}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          {cautions.length ? (
+            <div style={{ display: "grid", gap: 4 }}>
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--accent-amber)" }}>需要注意</div>
+              <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 4 }}>
+                {cautions.map((item) => (
+                  <li key={item} style={{ fontSize: 12, lineHeight: 1.6, color: "var(--text-main)" }}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div style={{ fontSize: 11.5, lineHeight: 1.6, color: "var(--text-dim)" }}>
+              按参数看没有明显冲突，继续核对下面的品类要点。
+            </div>
+          )}
+          {missing > 0 ? (
+            <div style={{ fontSize: 11, lineHeight: 1.6, color: "var(--accent-amber)" }}>
+              还有 {missing} 项关键参数没在参数表里找到，下单前让客服确认。
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div style={{ fontSize: 12, lineHeight: 1.65, color: "var(--text-dim)" }}>
+          这台还没补参数。先点「AI 补全参数」，指南才能按它的特点给注意项。
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SelectedGuide({ category, picks, mobile }: { category: ApplianceCategory; picks: AppliancePick[]; mobile: boolean }) {
+  return (
+    <div className="glass m-card" style={{ padding: mobile ? 16 : "18px 20px", borderRadius: 18 }}>
+      <CardHead title="🔎 按你选的机器看" sub={`${picks.length} 台`} />
+      <p style={{ margin: "6px 0 10px", fontSize: 12.5, lineHeight: 1.65, color: "var(--text-sub)" }}>
+        只列和你这几台参数直接相关的注意项；完整的品类要点在下面。
+      </p>
+      {picks.length === 0 ? (
+        <div style={{ fontSize: 12.5, lineHeight: 1.7, color: "var(--text-dim)" }}>
+          先在「我选的家电」里加一台，或从 AI 推荐里加进来；这里会按它的参数给出注意项。
+        </div>
+      ) : (
+        <div style={{ display: "grid", gap: 10 }}>
+          {picks.map((pick) => <PickGuide key={pick.id} category={category} pick={pick} mobile={mobile} />)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GuidePanel({ category, picks, mobile }: { category: ApplianceCategory; picks: AppliancePick[]; mobile: boolean }) {
   const sections = APPLIANCE_PARAM_LEVEL_ORDER.map((level) => ({
     level,
     params: category.params.filter((param) => param.level === level),
@@ -904,6 +1501,7 @@ function GuidePanel({ category, mobile }: { category: ApplianceCategory; mobile:
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <SelectedGuide category={category} picks={picks} mobile={mobile} />
       <div className="glass m-card" style={{ padding: mobile ? "16px" : "20px 22px", borderRadius: 18 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <span style={{ fontSize: 30, lineHeight: 1 }} aria-hidden="true">
@@ -1035,6 +1633,7 @@ function adviceToPick(categoryId: string, item: ApplianceAdviceItem): ApplianceP
     model: item.model,
     // AI 给的只是参考价，到手价空白让用户自己填（写「4599 元」比抄区间有用）
     price: "",
+    targetPrice: "",
     refPrice: item.priceRange,
     note: item.bestFor || `AI 推荐 #${item.rank}，匹配分 ${item.score}`,
     // AI 只给文字方案，不编产品图；图留给「补参数」或详情页里抓
@@ -1675,6 +2274,8 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
         ...source,
         id: crypto.randomUUID(),
         price: "",
+        quotes: undefined,
+        selectedQuoteId: undefined,
         note: "",
         createdAt: new Date().toISOString(),
       };
@@ -1761,7 +2362,7 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
 
   const pickDetail = pickDetailId ? (picks.find((entry) => entry.id === pickDetailId) ?? null) : null;
   const totalPrice = sumPickPrices(picks);
-  const pricedCount = picks.filter((pick) => pickPriceValue(pick.price) > 0).length;
+  const pricedCount = picks.filter((pick) => pickPriceValue(effectiveAppliancePrice(pick)) > 0).length;
 
   const exportPicks = async () => {
     if (exporting || !picks.length) return;
@@ -1915,7 +2516,7 @@ export function ApplianceDoc({ variant }: { variant: "desktop" | "mobile" }) {
         ) : null}
 
         {tab === "guide" ? (
-          category ? <GuidePanel category={category} mobile={mobile} /> : <NeedCategoryNote what="选购要点按品类分，先在上面点一个品类。" />
+          category ? <GuidePanel category={category} picks={categoryPicks} mobile={mobile} /> : <NeedCategoryNote what="选购要点按品类分，先在上面点一个品类。" />
         ) : null}
 
         {addOpen ? (

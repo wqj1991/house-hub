@@ -194,6 +194,7 @@ function toPick(categoryId: string, slot: Slot): AppliancePick | null {
     series: identity?.series ?? "",
     model: identity?.model ?? "",
     price: slot.price.trim(),
+    targetPrice: "",
     refPrice: slot.sheet?.refPrice ?? "",
     note: slot.note.trim(),
     image: slot.image,
