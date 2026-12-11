@@ -702,3 +702,14 @@ body:is([data-tone="glacier"],[data-tone="twilight"],[data-tone="obsidian"]) .ap
 @media(prefers-reduced-motion:reduce){
   .appliance-group-chevron{transition:none}
 }
+
+/* 安卓在线更新提示：手机上浮在底部 TabBar 之上，桌面端放右下角。 */
+.update-notice{
+  position:fixed;z-index:130;left:50%;bottom:84px;transform:translateX(-50%);
+  width:min(440px,calc(100vw - 24px));
+  padding:12px 14px;border-radius:16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+@media (min-width:900px){
+  .update-notice{bottom:24px;left:auto;right:24px;transform:none;width:380px;align-items:flex-end}
+}

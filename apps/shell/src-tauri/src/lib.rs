@@ -394,6 +394,8 @@ fn apply_sync_page(state: tauri::State<Db>, page: SyncPage) -> Result<i64, Strin
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // 安卓在线更新：用系统浏览器打开 APK 下载地址，由系统安装器完成确认安装。
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             // 建库失败也不能让进程直接退出（移动端表现为无提示闪退）：退回内存库，
             // 让界面照常起来，真实错误由 db_status 暴露。

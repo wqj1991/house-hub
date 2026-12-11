@@ -6,6 +6,7 @@ import { MobileShell } from "@/shell/MobileShell";
 import { Spotlight } from "@/shell/Spotlight";
 import { ToneBackdropLayer } from "@/shell/ToneBackdrop";
 import { ToastHost } from "@/shell/ToastHost";
+import { UpdateNotice } from "@/shell/UpdateNotice";
 import { DESKTOP_NAV, VIEW_TITLE, type DesktopView } from "@/shell/nav";
 import { DESKTOP_VIEWS, MOBILE_SCREENS } from "@/views/registry";
 
@@ -172,6 +173,7 @@ export function App() {
       <MobileShell active={screen} onSelect={selectScreen} screens={MOBILE_SCREENS} />
       <Spotlight open={spotlight} onClose={closeSpotlight} onJump={jump} />
       <ToastHost />
+      <UpdateNotice />
       <span hidden>{VIEW_TITLE[view]}</span>
     </>
   );
