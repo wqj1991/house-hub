@@ -8,6 +8,7 @@ import {
 } from "react";
 import { CopyPlus, Download, GripVertical, Library, Plus } from "lucide-react";
 import { CardHead, hintStyle } from "@/components/DocCard";
+import { GlassSelect } from "@/components/GlassSelect";
 import {
   APPLIANCE_CATEGORIES,
   APPLIANCE_PARAM_LEVEL_LABEL,
@@ -459,6 +460,8 @@ function PickQuotes({
 }) {
   const [editor, setEditor] = useState<ApplianceQuote | "new" | null>(null);
   const [invalid, setInvalid] = useState(false);
+  const [platformDraft, setPlatformDraft] = useState<string>(QUOTE_PLATFORMS[0]);
+  const [phaseDraft, setPhaseDraft] = useState<string>("");
   const quotes = pick.quotes ?? [];
   const selected = selectedApplianceQuote(pick);
   const platformOptions =
@@ -469,6 +472,8 @@ function PickQuotes({
   const open = (quote: ApplianceQuote | "new") => {
     setInvalid(false);
     setEditor(quote);
+    setPlatformDraft(quote === "new" ? QUOTE_PLATFORMS[0] : quote.platform);
+    setPhaseDraft(quote === "new" ? "" : (quote.phase ?? ""));
   };
 
   return (
@@ -521,9 +526,9 @@ function PickQuotes({
             const data = new FormData(event.currentTarget);
             const result = applianceQuoteSchema.safeParse({
               id: editor === "new" ? crypto.randomUUID() : editor.id,
-              platform: data.get("platform"),
+              platform: platformDraft,
               price: String(data.get("quotePrice") ?? "").trim(),
-              phase: data.get("phase"),
+              phase: phaseDraft,
               checkedAt: String(data.get("checkedAt") ?? "").trim(),
               note: String(data.get("note") ?? "").trim(),
               url: String(data.get("url") ?? "").trim(),
@@ -539,31 +544,28 @@ function PickQuotes({
             setEditor(null);
           }}
         >
-          <label style={{ display: "grid", gap: 4 }}>
-            平台
-            <select
-              name="platform"
-              defaultValue={editor === "new" ? QUOTE_PLATFORMS[0] : editor.platform}
-              required
-              style={inputStyle}
-            >
-              {platformOptions.map((platform) => (
-                <option key={platform} value={platform}>{platform}</option>
-              ))}
-            </select>
-          </label>
+          <div style={{ display: "grid", gap: 4 }}>
+            <span>平台</span>
+            <GlassSelect
+              value={platformDraft}
+              options={platformOptions.map((platform) => ({ value: platform, label: platform }))}
+              onChange={setPlatformDraft}
+              ariaLabel="平台"
+            />
+          </div>
           <label style={{ display: "grid", gap: 4 }}>
             到手价（元）
             <input name="quotePrice" inputMode="decimal" defaultValue={editor === "new" ? "" : editor.price} required style={inputStyle} />
           </label>
-          <label style={{ display: "grid", gap: 4 }}>
-            场次
-            <select name="phase" defaultValue={editor === "new" ? "" : (editor.phase ?? "")} style={inputStyle}>
-              {APPLIANCE_QUOTE_PHASES.map((phase) => (
-                <option key={phase || "none"} value={phase}>{APPLIANCE_QUOTE_PHASE_LABEL[phase]}</option>
-              ))}
-            </select>
-          </label>
+          <div style={{ display: "grid", gap: 4 }}>
+            <span>场次</span>
+            <GlassSelect
+              value={phaseDraft}
+              options={APPLIANCE_QUOTE_PHASES.map((phase) => ({ value: phase, label: APPLIANCE_QUOTE_PHASE_LABEL[phase] }))}
+              onChange={setPhaseDraft}
+              ariaLabel="场次"
+            />
+          </div>
           <label style={{ display: "grid", gap: 4 }}>
             记录时间
             <input
