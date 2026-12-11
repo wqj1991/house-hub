@@ -17,8 +17,8 @@ import { brandPicks, choicesOf, guideOf } from "@/lib/materialGuide";
 
 const STATUS_COLOR: Record<MaterialStatus, string> = {
   todo: "var(--text-dim)",
-  picked: "var(--amber, #f0a04b)",
-  bought: "var(--emerald, #3fbf8f)",
+  picked: "var(--accent-cyan)",
+  bought: "var(--accent-emerald)",
   skip: "var(--text-sub)",
 };
 
@@ -288,7 +288,7 @@ export function MaterialDoc({
             </div>
           ))}
           {material.status !== "todo" && summaryFilled.length < summaryRows.length ? (
-            <div style={{ fontSize: 11.5, color: "var(--amber, #f0a04b)", gridColumn: "1 / -1" }}>
+            <div style={{ fontSize: 11.5, color: "var(--accent-amber)", gridColumn: "1 / -1" }}>
               还差：
               {summaryRows
                 .filter((row) => row.value === "")

@@ -32,14 +32,15 @@ import {
 
 const STATUS_COLOR: Record<RegionStatus, string> = {
   todo: "var(--text-dim)",
-  doing: "var(--amber, #f0a04b)",
-  done: "var(--emerald, #3fbf8f)",
+  // 「进行中 / 已选」是当前进度，不是警告；跟其他页面的当前项一样走主强调色。
+  doing: "var(--accent-cyan)",
+  done: "var(--accent-emerald)",
 };
 
 const MATERIAL_STATUS_COLOR: Record<MaterialStatus, string> = {
   todo: "var(--text-dim)",
-  picked: "var(--amber, #f0a04b)",
-  bought: "var(--emerald, #3fbf8f)",
+  picked: "var(--accent-cyan)",
+  bought: "var(--accent-emerald)",
   skip: "var(--text-sub)",
 };
 
@@ -457,7 +458,7 @@ function MaterialRow({ material, onOpen }: { material: RenovationMaterial; onOpe
       {material.status === "skip" ? (
         <div style={{ fontSize: 11.5, color: "var(--text-dim)" }}>标成不需要了，不催不提醒；再点两下就转回「没定」。</div>
       ) : material.status !== "todo" && missing.length > 0 ? (
-        <div style={{ fontSize: 11.5, color: "var(--amber, #f0a04b)" }}>还差：{missing.join("、")}</div>
+        <div style={{ fontSize: 11.5, color: "var(--accent-amber)" }}>还差：{missing.join("、")}</div>
       ) : null}
     </div>
   );
@@ -527,9 +528,9 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
       <div className={cardClass} style={cardStyle}>
         <CardHead
           title={variant === "mobile" ? "进度与预算" : "🔨 装修"}
-          sub={`${house?.name ?? "这套房子"} · ${sum.done}/${sum.total} 间已做`}
+          sub={<>{house?.name ?? "这套房子"} · <b className="n cyan">{sum.done}</b>/{sum.total} 间已做</>}
           action={
-            <span className="n" style={{ fontSize: 18, fontWeight: 800 }}>
+            <span className="n cyan" style={{ fontSize: 18, fontWeight: 800 }}>
               {progress}%
             </span>
           }
@@ -541,7 +542,7 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
               height: "100%",
               width: `${progress}%`,
               borderRadius: 999,
-              background: "linear-gradient(90deg, var(--cyan, #4bd3e3), var(--emerald, #3fbf8f))",
+              background: "linear-gradient(90deg, #4bd3e3, #3fbf8f)",
               transition: "width .3s ease",
             }}
           />
@@ -552,14 +553,14 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
           className={variant === "mobile" ? "renovation-budget-facts" : undefined}
           style={variant === "desktop" ? { display: "flex", flexWrap: "wrap", gap: "4px 18px" } : undefined}
         >
-          <Stat label="进行中" value={sum.current ? sum.current.name : "—"} accent="amber" />
+          <Stat label="进行中" value={sum.current ? sum.current.name : "—"} accent="cyan" />
           <Stat label="套内" value={sum.innerArea > 0 ? `${sum.innerArea.toFixed(1)} ㎡` : "—"} />
           <Stat label="预算" value={wan(sum.budgetWan)} />
-          <Stat label="已花" value={wan(sum.spentWan)} accent={sum.over ? "coral" : "amber"} />
+          <Stat label="已花" value={wan(sum.spentWan)} accent={sum.over ? "coral" : "cyan"} />
           <Stat
             label={sum.over ? "超支" : "还剩"}
             value={wan(Math.abs(leftWan))}
-            accent={sum.over ? "coral" : "emerald"}
+            accent={sum.over ? "coral" : "cyan"}
           />
         </div>
 
@@ -589,17 +590,17 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
 
       {variant === "mobile" ? (
         <section className={cardClass} style={cardStyle}>
-          <CardHead title="空间进度" sub={`${sum.done}/${sum.total} 间已做`} />
+          <CardHead title="空间进度" sub={<><b className="n cyan">{sum.done}</b>/{sum.total} 间已做</>} />
           {regionGroup}
         </section>
       ) : null}
 
       {/* 整屋选材：砖、胶、门、柜都是「一件管全屋」，跟按房间填的钱是两个口径 */}
       <div className={cardClass} style={cardStyle}>
-        <CardHead title="🧱 整体选材" sub={`${sum.materialPicked}/${sum.materialNeed} 项已定`} />
+        <CardHead title="🧱 整体选材" sub={<><b className="n cyan">{sum.materialPicked}</b>/{sum.materialNeed} 项已定</>} />
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px" }}>
-          <Stat label="选材报价" value={wan(sum.materialWan)} accent="amber" />
+          <Stat label="选材报价" value={wan(sum.materialWan)} accent="cyan" />
           <Stat label="已定" value={`${sum.materialPicked} 项`} accent="emerald" />
           <Stat label="还没定" value={`${sum.materialNeed - sum.materialPicked} 项`} />
           {sum.materialSkipped > 0 ? <Stat label="不需要" value={`${sum.materialSkipped} 项`} /> : null}
@@ -639,7 +640,7 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
       <div className={cardClass} style={cardStyle}>
         <CardHead
           title="🔌 电器"
-          sub={`${sum.appliancePicked}/${sum.applianceNeed} 项已定`}
+          sub={<><b className="n cyan">{sum.appliancePicked}</b>/{sum.applianceNeed} 项已定</>}
           action={
             // 选型、比价、AI 参数都在家电库里做，这里只留入口
             <button
@@ -656,7 +657,7 @@ export function RenovationDoc({ variant }: { variant: "desktop" | "mobile" }) {
         />
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 18px" }}>
-          <Stat label="电器报价" value={wan(sum.applianceWan)} accent="amber" />
+          <Stat label="电器报价" value={wan(sum.applianceWan)} accent="cyan" />
           <Stat label="已定" value={`${sum.appliancePicked} 项`} accent="emerald" />
           <Stat label="还没定" value={`${sum.applianceNeed - sum.appliancePicked} 项`} />
           {sum.applianceSkipped > 0 ? <Stat label="不需要" value={`${sum.applianceSkipped} 项`} /> : null}

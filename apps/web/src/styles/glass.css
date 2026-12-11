@@ -2,9 +2,14 @@
    1. 核心设计变量与 4 色底膜体系 (Dawn 晨曦暖白为默认)
    ===================================================================== */
 :root {
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --num: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
-  --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  /* 全站唯一字体族：正文、数字、标签、表单控件都走同一条 fallback 链。
+     西文在前、中文在后，system-ui 在各平台分别落到 SF Pro / Segoe UI / Roboto，
+     汉字再落到 PingFang / 思源黑 / 微软雅黑。--num、--mono 只保留名字，避免组件里
+     再出现第二、第三种字体；数字对齐仍由 font-variant-numeric: tabular-nums 负责。 */
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --sans: var(--font-ui);
+  --num: var(--font-ui);
+  --mono: var(--font-ui);
 
   /* 默认：晨曦暖白 Dawn */
   --bg-space: #EEF3F8;
@@ -29,6 +34,18 @@
   --accent-amber: #D97706;
   --accent-coral: #DC2626;
   --accent-emerald: #059669;
+
+  /* 文字颜色只用三层：正文/金额/数量 = --text-main，说明 = --text-sub / --text-dim，
+     当前项与主操作 = --accent-cyan。成功/警告/错误色只给状态标签、提示和图表，
+     不再拿来给整页标题或大数字上色。 */
+
+  /* 旧组件里用的短别名：之前只在「组件库」作用域里定义，其他页面会落到各自写死的
+     回退色（#f0a04b / #3fbf8f / #4bd3e3），于是同样叫「amber/emerald/cyan」，
+     不同页面却是三种黄、三种绿。这里全局指向同一套 accent，四个底膜切换时也跟着走。 */
+  --cyan: var(--accent-cyan);
+  --amber: var(--accent-amber);
+  --emerald: var(--accent-emerald);
+  --coral: var(--accent-coral);
 
   --card-inset-bg: rgba(255,255,255,0.65);
   --card-inset-border: rgba(180, 195, 215, 0.4);
@@ -134,6 +151,10 @@ html,body{
   overflow-x:hidden;
   transition:background 0.35s ease, color 0.3s ease;
 }
+
+/* 表单控件默认不继承页面字体（UA 样式会给 Arial），这里统一回 --font-ui；
+   只改字体族，不改任何尺寸、颜色、圆角或状态样式。 */
+button,input,select,textarea{font-family:inherit}
 
 /* 背景光斑：渐变挂在这一层，固定铺满整屏（含安卓系统栏覆盖的区域），
    避免移动端 background-attachment:fixed 在 WebView 里底部留空条 */
@@ -1523,7 +1544,7 @@ body[data-tone="dawn"] .skeleton-line{
 /* 进度条：底色吃玻璃描边，填充吃 accent */
 .flow-progress{margin:14px 0 12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border-subtle)}
 .flow-progress-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--text-sub);margin-bottom:8px}
-.flow-progress-top b{color:var(--text-main);font-size:15px;font-weight:800;margin:0 2px}
+.flow-progress-top b{color:var(--accent-cyan);font-size:15px;font-weight:800;margin:0 2px}
 .flow-bar{height:6px;border-radius:999px;background:rgba(255,255,255,0.10);overflow:hidden}
 .flow-bar > span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent-cyan),#108A7C);transition:width .28s cubic-bezier(.2,.9,.25,1)}
 .flow-progress-actions{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
@@ -1591,7 +1612,7 @@ body[data-tone="dawn"] .skeleton-line{
 .flow-couple{border-left:3px solid var(--accent-amber)}
 .flow-decision-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
 .flow-decision{padding:11px 13px;border-radius:14px;background:rgba(217,119,6,0.07);border:1px solid rgba(217,119,6,0.22)}
-.flow-decision b{font-size:12.5px;color:var(--accent-amber);display:block;margin-bottom:5px}
+.flow-decision b{font-size:12.5px;color:var(--text-sub);display:block;margin-bottom:5px}
 .flow-decision p{margin:0;font-size:12px;line-height:1.7;color:var(--text-sub)}
 
 .flow-mat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}

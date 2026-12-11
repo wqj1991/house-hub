@@ -78,6 +78,14 @@ function fmtMinutes(seconds: number): string {
   return minutes <= 0 ? "不到 1 分钟" : "约 " + minutes + " 分钟";
 }
 
+/** 单程通勤的色标：≤80 绿、80–90 黄、>90 红，和通勤工作台同一套阈值。 */
+function commuteTone(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) return "";
+  if (minutes <= 80) return "emerald";
+  if (minutes <= 90) return "amber";
+  return "coral";
+}
+
 /** 班车信息常是半截：只拼有值的字段，全空就说未绑定。 */
 function shuttleLine(shuttle: ShuttlePlan): string {
   const parts = [shuttle.line, shuttle.stop, shuttle.depart].filter((part) => part && part.trim());
@@ -384,7 +392,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
             >
               <div style={{ minWidth: 0 }}>
                 <div className="lb">户型</div>
-                <div className="n amber" style={{ fontSize: 16, fontWeight: 700, marginTop: 6 }}>
+                <div className="n cyan" style={{ fontSize: 16, fontWeight: 700, marginTop: 6 }}>
                   {house.layout || "—"}
                 </div>
               </div>
@@ -393,7 +401,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
           ) : (
             <div className="card-inset">
               <div className="lb">户型</div>
-              <div className="n amber" style={{ fontSize: 16, fontWeight: 700, marginTop: 6 }}>
+              <div className="n cyan" style={{ fontSize: 16, fontWeight: 700, marginTop: 6 }}>
                 {house.layout || "—"}
               </div>
             </div>
@@ -406,7 +414,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
           </div>
           <div className="card-inset">
             <div className="lb">买入总价</div>
-            <div className="n" style={{ fontSize: 20, fontWeight: 700, marginTop: 6 }}>
+            <div className="n cyan" style={{ fontSize: 20, fontWeight: 700, marginTop: 6 }}>
               {moneyWan(house.totalPrice)}
             </div>
           </div>
@@ -435,7 +443,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
             <div className="kpi-row">
               <div className="card-inset">
                 <div className="lb">参考均价</div>
-                <div className="n amber" style={{ fontSize: 20, fontWeight: 700, marginTop: 6 }}>
+                <div className="n cyan" style={{ fontSize: 20, fontWeight: 700, marginTop: 6 }}>
                   {project.priceAvg === null ? "—" : project.priceAvg.toLocaleString("zh-CN") + " 元/㎡"}
                 </div>
               </div>
@@ -504,7 +512,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
             <div className="kpi-row">
               <div className="card-inset">
                 <div className="lb">单程</div>
-                <div className="n" style={{ fontSize: 20, fontWeight: 700, marginTop: 6 }}>
+                <div className={["n", commuteTone(habit.minutes)].filter(Boolean).join(" ")} style={{ fontSize: 20, fontWeight: 700, marginTop: 6 }}>
                   {habit.minutes > 0 ? habit.minutes + " 分钟" : "—"}
                 </div>
               </div>
@@ -589,7 +597,7 @@ export function MyHouseDoc({ variant }: { variant: "desktop" | "mobile" }) {
                   {poi.address || poi.district || "—"}
                 </div>
               </div>
-              <div className="n amber" style={{ flex: "0 0 auto", fontSize: 13, fontWeight: 700 }}>
+              <div className="n" style={{ flex: "0 0 auto", fontSize: 13, fontWeight: 700 }}>
                 {poi.distance < 1000 ? poi.distance + " m" : (poi.distance / 1000).toFixed(1) + " km"}
               </div>
             </div>

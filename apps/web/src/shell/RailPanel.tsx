@@ -25,8 +25,8 @@ export function RailPanel() {
       </div>
       <p style={{ fontSize: 11, color: 'var(--text-dim)', marginBottom: 8 }}>城六区外积分平坦，不进房源排序</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>老公申报 (3分/年)</span><b className="n" style={{ color: 'var(--accent-cyan)' }}>Cap 12 分</b></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>老婆申报 (2分/年)</span><b className="n" style={{ color: 'var(--accent-emerald)' }}>Cap 6 分</b></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>老公申报 (3分/年)</span><b className="n cyan">Cap 12 分</b></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>老婆申报 (2分/年)</span><b className="n cyan">Cap 6 分</b></div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>自有住所加分</span><b className="n">+0.5 分/年</b></div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>资格前置门槛</span><span className="tag-pill" style={{ background: 'rgba(220,38,38,0.2)', color: 'var(--accent-coral)' }}>通州双限红标</span></div>
       </div>
@@ -37,10 +37,10 @@ export function RailPanel() {
       </div>
       <p style={{ fontSize: 11, color: 'var(--text-dim)', marginBottom: 8 }}>挂牌 ≠ 成交 · 德茂佳苑 381 万标定</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>首付现款 (35%)</span><b className="n">133.4 万</b></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>首付现款 (35%)</span><b className="n cyan">133.4 万</b></div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>组合贷月供 (40%线内)</span><b className="n cyan">11,799 元</b></div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>上车刚需金 (含税费)</span><b className="n amber">147.5 万</b></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>12个月月供缓冲池</span><b className="n" style={{ color: 'var(--accent-emerald)' }}>14.2 万</b></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}><span style={{ color: 'var(--text-sub)' }}>12个月月供缓冲池</span><b className="n emerald">14.2 万</b></div>
       </div>
     </div>
   </aside>

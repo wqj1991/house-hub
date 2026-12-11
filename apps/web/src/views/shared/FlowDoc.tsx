@@ -29,7 +29,7 @@ function cardClass(mobile: boolean): string {
   return mobile ? "m-card glass flow-card" : "guide-card flow-card";
 }
 
-const META_LABEL: CSSProperties = { fontSize: 10.5, fontWeight: 700, color: "var(--accent-cyan)", letterSpacing: "0.04em" };
+const META_LABEL: CSSProperties = { fontSize: 10.5, fontWeight: 700, color: "var(--text-sub)", letterSpacing: "0.04em" };
 const META_VALUE: CSSProperties = { fontSize: 12, color: "var(--text-main)", marginTop: 2, lineHeight: 1.5 };
 
 function CheckRow({ id, text, done, onGuide }: { id: string; text: string; done: boolean; onGuide: (id: string) => void }) {
@@ -407,7 +407,7 @@ function FlowBoard({ mobile }: { mobile: boolean }) {
     <div className={mobile ? "flow-doc is-mobile" : "flow-doc"}>
       <div className={mobile ? "flow-overview" : cardClass(false) + " flow-hero"}>
         <div className={mobile ? cardClass(true) + " flow-hero" : "flow-overview-inline"}>
-        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--accent-cyan)", marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", color: "var(--text-sub)", marginBottom: 6 }}>
           北京新房 · 大兴 / 五环外口径 · 夫妻共同署名
         </div>
         <div className="flow-hero-title">从核资格到拿红本，9 步走完</div>
@@ -421,7 +421,7 @@ function FlowBoard({ mobile }: { mobile: boolean }) {
             <span>
               已勾 <b className="n">{doneCount}</b> / {total} 项
             </span>
-            <span className="n">{percent}%</span>
+            <span className="n cyan">{percent}%</span>
           </div>
           <div className="flow-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: percent + "%" }} />

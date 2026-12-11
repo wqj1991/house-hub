@@ -144,7 +144,7 @@ export function FamilyKpis({ members, variant = "desktop" }: { members: IncomeMe
       color: "var(--accent-cyan)",
     },
     { label: "家庭税后年入", value: formatWan(family.annualNet) + " 万元", color: undefined },
-    { label: "公积金月缴存", value: formatYuan(family.hfMonthly) + " 元/月", color: "var(--accent-emerald)" },
+    { label: "公积金月缴存", value: formatYuan(family.hfMonthly) + " 元/月", color: undefined },
     { label: "计入额度人数", value: family.contributors + " 人", color: family.contributors > 0 ? undefined : "var(--accent-coral)" },
   ];
   return (
@@ -344,7 +344,7 @@ export function LoanPanel({ state, onPatch }: LoanPanelProps) {
       />
       <Row label="40% 月供硬上限" value={formatYuan(plan.safetyMonthly) + " 元/月"} />
       <Row label="公积金冲抵后现金月供" value={formatYuan(plan.cashMonthly) + " 元/月"} />
-      <Row label={result.hf.policy.bufferMonths + " 个月断流缓冲"} value={formatWan(plan.bufferYuan) + " 万元"} color="var(--accent-amber)" />
+      <Row label={result.hf.policy.bufferMonths + " 个月断流缓冲"} value={formatWan(plan.bufferYuan) + " 万元"} />
       <Row label="家庭可用公积金余额" value={formatWan(family.hfBalance) + " 万元"} />
     </div>
   );

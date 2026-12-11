@@ -6,7 +6,7 @@ export function CommuteView() {
           <div className="card-inset">
             <div className="lb">老公 · 施耐德 (大兴凉水河)</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
-              <span className="n" style={{ fontSize: 32, fontWeight: 700 }}>62</span>
+              <span className="n emerald" style={{ fontSize: 32, fontWeight: 700 }}>62</span>
               <span className="cyan" style={{ fontSize: 13, fontWeight: 600 }}>班车直达 (08:00到岗)</span>
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>发车 06:58 · 德茂站上车 · 耗时 51′+接驳 11′</div>
@@ -45,7 +45,7 @@ export function CommuteView() {
                 <strong style={{ fontSize: 14 }}>德茂佳苑</strong>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>大兴 · 旧宫 · 2004</div>
               </div>
-              <div><b className="n cyan">62′</b> <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>班车</span></div>
+              <div><b className="n emerald">62′</b> <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>班车</span></div>
               <div><b className="n amber">88′</b> <span style={{ fontSize: 11 }} className="amber">余2′</span></div>
               <div><b className="n">381 万</b> <span style={{ fontSize: 11 }} className="cyan">−14万</span></div>
               <div style={{ textAlign: 'right' }}><span className="tag-pill" style={{ background: 'rgba(217,119,6,0.2)', color: 'var(--accent-amber)' }}>黄标</span></div>
@@ -55,9 +55,9 @@ export function CommuteView() {
                 <strong style={{ fontSize: 14 }}>熙悦林语</strong>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>大兴 · 亦庄 · 2018</div>
               </div>
-              <div><b className="n cyan">48′</b> <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>电车</span></div>
+              <div><b className="n emerald">48′</b> <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>电车</span></div>
               <div><b className="n emerald">78′</b> <span style={{ fontSize: 11 }} className="emerald">优</span></div>
-              <div><b className="n">352 万</b> <span style={{ fontSize: 11 }} className="cyan">76㎡</span></div>
+              <div><b className="n">352 万</b> <span style={{ fontSize: 11 }}>76㎡</span></div>
               <div style={{ textAlign: 'right' }}><span className="tag-pill" style={{ background: 'rgba(5,150,105,0.2)', color: 'var(--accent-emerald)' }}>绿标</span></div>
             </div>
             <div className="table-row" style={{ opacity: 0.55 }}>
@@ -80,25 +80,25 @@ export function CommuteView() {
               <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
                 <div style={{ flex: 1, background: 'rgba(255,255,255,0.08)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
                   <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>德茂地铁站</div>
-                  <div className="n" style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>74′</div>
+                  <div className="n emerald" style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>74′</div>
                 </div>
                 <div style={{ flex: 1, background: 'rgba(217,119,6,0.15)', border: '1px solid rgba(217,119,6,0.3)', borderRadius: 12, padding: 8, textAlign: 'center' }}>
                   <div className="amber" style={{ fontSize: 11 }}>东门 (决策基准)</div>
-                  <div className="n coral" style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>88′</div>
+                  <div className="n amber" style={{ fontSize: 18, fontWeight: 700, marginTop: 2 }}>88′</div>
                 </div>
               </div>
             </div>
             <div className="card-inset">
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
                 <span style={{ color: 'var(--text-dim)' }}>真实成交议价 (德茂佳苑)</span>
-                <span className="cyan" style={{ fontWeight: 600 }}>4.28 万/㎡</span>
+                <span style={{ fontWeight: 600 }}>4.28 万/㎡</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 }}>
                 <div>
                   <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>挂牌 395 万 →</span>
                   <span className="n" style={{ fontSize: 22, fontWeight: 700 }}> 381</span><span style={{ fontSize: 12 }}> 万</span>
                 </div>
-                <div className="amber n" style={{ fontSize: 13, fontWeight: 700 }}>议价 −14 万 (3.5%)</div>
+                <div className="n" style={{ fontSize: 13, fontWeight: 700 }}>议价 −14 万 (3.5%)</div>
               </div>
             </div>
             <div className="card-inset">

@@ -46,7 +46,7 @@ export function DesktopShell({ activeKey, view, onSelect, children }: Props) {
           </nav>
 
           <div className="card-inset" style={{ marginTop: "auto", padding: "12px 14px" }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--accent-amber)", marginBottom: 4 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-main)", marginBottom: 4 }}>
               积分前置平坦声明
             </div>
             <p style={{ fontSize: 11, lineHeight: 1.55, color: "var(--text-sub)" }}>
